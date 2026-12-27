@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.mjs",
     "./web": "./src/web/build.mjs",
+    "./android": "./src/android/build.mjs",
     "./setup": "./src/setup.mjs"
   },
   "files": ["cli.mjs", "src", "vendor", "examples", "NOTICE.md", "LICENSE"],

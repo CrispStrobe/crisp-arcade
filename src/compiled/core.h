@@ -24,6 +24,10 @@ void input_pointer_wheel(double dx, double dy); // in browser pixels, down is po
 // ---- media.c ----
 // Settings are read from this file when the program starts and saved to it. NULL keeps them in memory.
 extern const char *media_settings_path;
+#ifdef ARCADE_ISOLATED
+void media_restore(void *bytes, size_t length); // borrowed until rt_start returns
+size_t media_snapshot(char **bytes);           // caller owns a nonempty snapshot
+#endif
 bool media_save_settings(void); // writes changes, if any; false when that failed
 // All of these run on the thread that runs the program.
 // media_render adds nothing to the program's state, so a silent host may leave it out.

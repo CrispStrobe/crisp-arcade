@@ -3,3 +3,6 @@ out/
 .cache/
 *.jks
 *.keystore
+*.p12
+*.apk
+__pycache__/

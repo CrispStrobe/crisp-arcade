@@ -34,6 +34,36 @@ Compilation is offline. Nineteen extension releases are included. Additional
 locked dependencies require their checked files in `BW_ARCADE_EXTENSION_CACHE`
 using CrispWright's cache layout.
 
+## Native Android APK
+
+Use x86-64 Linux, a JDK (17 or 21), zip and the Android SDK command-line
+tools. Set `ANDROID_HOME` to the SDK root. If `ANDROID_NDK_HOME` is set,
+it must point at the NDK version below.
+
+```sh
+sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'ndk;26.3.11579264' platform-tools
+node cli.mjs android examples/star-ferry/pxt.json ferry.apk org.crisp.arcade.starferry
+adb install ferry.apk
+```
+
+The optional last argument is the application ID. Give each game a unique
+ID to separate saves. Without an ID the exporter derives one from the title.
+Each build uses a fresh temporary development key and deletes it afterwards.
+Updating a previous install with a different key requires uninstalling the
+old build, which erases local saves. This exporter is for testing.
+
+The APK targets API 36 and supports Android 10 or later on ARM64 and
+x86-64. The Activity draws a 160×120 framebuffer, accepts multitouch,
+D-pad, arrow keys and Z/X, and plays mono audio through AudioTrack.
+An isolated service runs the compiled game. The Activity keeps settings
+in app-private preferences. Home pauses play. Restart replaces the game
+process and retains saved settings. Games with other display sizes are
+unsupported. Read license notices in `assets/NOTICES.txt` inside the APK.
+
+Run `bash test/bridge.sh` with Clang and a Linux JDK to check the native
+bridge, PCM and save format. The [Android workflow](.github/workflows/android.yml)
+also exercises two APKs on a disposable Android 15 emulator.
+
 ## Check the build
 
 ```sh
