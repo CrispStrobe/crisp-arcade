@@ -19,6 +19,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node cli.mjs setup
           npm test
+          node test/bundled.mjs
           bash test/bridge.sh
       - name: Install Android tools
         run: |

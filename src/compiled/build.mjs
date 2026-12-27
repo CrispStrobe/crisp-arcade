@@ -56,7 +56,7 @@ export async function compileArcadeProject (files) {
         throw new Error(`Pinned PXT rejects this project${first ? `:\n${first.fileName || first.file}:${first.line + 1}:${(first.column ?? 0) + 1}: ${
             typeof first.messageText === 'string' ? first.messageText : first.message || first.messageText?.messageText}` : ''}`);
     }
-    return {program: result.outfiles['binary.js'], locate: authoredLocation(files, result)};
+    return {program: result.outfiles['binary.js'], locate: authoredLocation(files, result), extensionSpecs: result.extensionSpecs};
 }
 
 /** The C program for a project's own files, compiled by pinned PXT with its locked extensions. */
