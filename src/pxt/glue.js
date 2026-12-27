@@ -280,6 +280,9 @@ var bwMakeCode = {
         var res = pxtc.service.performOperation('compile', {options: copts});
         return {
             success: !!res.success,
+            extensionSpecs: Object.keys(ext.overrides).map(function (id) {
+                return ext.identities[id].replace(/#$/, '');
+            }),
             outfiles: res.outfiles || {},
             sourceMap: res.sourceMap,
             generatedRootFiles: generatedRootFiles, generatedRootProvenance: generatedRootProvenance,

@@ -68,11 +68,16 @@ also exercises two APKs on a disposable Android 15 emulator.
 
 ```sh
 npm test
+node test/bundled.mjs
 npx playwright install chromium firefox webkit
 node cli.mjs web test/check.ts check.html
 npm run test:web -- check.html
 node test/play.mjs game.html
 ```
+
+The bundled extension check compiles one project for each release with an
+empty extension cache. It verifies the recorded commits and license text,
+including transitive dependencies.
 
 The browser tests use the exported document and need a working audio sink.
 They check graphics, button edges, touch reset, nonzero Web Audio samples,

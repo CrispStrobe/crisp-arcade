@@ -5,21 +5,21 @@
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {EXTENSION_TABLE, VENDORED_EXTENSIONS} from './pxt/glue.js';
 import {parseGithubSpec, RAW_BASE} from './pxt/extension-fetch.js';
 
 export const extensionCache = () => process.env.BW_ARCADE_EXTENSION_CACHE || join(process.cwd(), '.cache/arcade-extensions');
 const locked = () => lock ??= JSON.parse(readFileSync(new URL('extension-lock.json', import.meta.url), 'utf8')).extensions;
 let lock;
-const lockEntry = spec => {
-    const parsed = parseGithubSpec(spec);
-    const key = parsed && `${parsed.repo}#${parsed.ref}`;
-    return key && Object.hasOwn(locked(), key) ? locked()[key] : null;
-};
-
-/** The lock entry behind a GitHub dependency, with the dependencies of its own manifest. */
+/** Metadata for the source the compiler actually used. Bundled packages
+ * take precedence over the external lock and never require a cache. */
 export function lockedExtension (spec) {
-    const entry = lockEntry(spec);
-    return entry && {...entry, dependencies: JSON.parse(readLocked(entry, 'pxt.json')).dependencies || {}};
+    const parsed = parseGithubSpec(spec);
+    if (!parsed) return null;
+    const index = EXTENSION_TABLE.findIndex(e => e.repo === parsed.repo && e.refs.includes(parsed.ref));
+    if (index >= 0) return VENDORED_EXTENSIONS[index];
+    const key = `${parsed.repo}#${parsed.ref}`;
+    return Object.hasOwn(locked(), key) ? locked()[key] : null;
 }
 
 export const extensionFile = (entry, name) => join(extensionCache(), entry.commit,
