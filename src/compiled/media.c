@@ -482,14 +482,7 @@ V px_settings__userClean(void) {
 const char *media_settings_path;
 static const char settings_header[8] = "BWSET1\n";
 
-bool media_save_settings(void) {
-    if (!settings_changed || !media_settings_path) return true;
-    settings_changed = false;
-    char temporary[4096];
-    const int length = snprintf(temporary, sizeof(temporary), "%s.%ld", media_settings_path, (long)getpid());
-    if (length < 0 || (size_t)length >= sizeof(temporary)) return false;
-    FILE *file = fopen(temporary, "wbx");
-    if (!file) return false;
+static bool write_settings(FILE *file) {
     bool ok = fwrite(settings_header, sizeof(settings_header), 1, file) == 1;
     for (uint32_t i = 0; ok && i < setting_count; i++) {
         const struct setting *s = &settings[i];
@@ -498,6 +491,37 @@ bool media_save_settings(void) {
             fwrite(s->key, sizeof(*s->key), s->key_length, file) == s->key_length &&
             fwrite(s->data, 1, s->length, file) == s->length;
     }
+    return ok;
+}
+
+#ifdef ARCADE_ISOLATED
+// The isolated process has no access to the Activity's private storage.
+// Serialize the same format as Linux to a memory stream instead.
+static FILE *pending_settings;
+void media_restore(void *bytes, size_t length) {
+    pending_settings = fmemopen(bytes, length, "rb");
+    if (!pending_settings) rt_throw("Could not read settings");
+}
+
+size_t media_snapshot(char **bytes) {
+    if (!settings_changed) return 0;
+    size_t size = 0;
+    FILE *stream = open_memstream(bytes, &size);
+    if (!stream || !write_settings(stream) || fclose(stream)) rt_throw("Could not save settings");
+    settings_changed = false;
+    return size;
+}
+#endif
+
+bool media_save_settings(void) {
+    if (!settings_changed || !media_settings_path) return true;
+    settings_changed = false;
+    char temporary[4096];
+    const int length = snprintf(temporary, sizeof(temporary), "%s.%ld", media_settings_path, (long)getpid());
+    if (length < 0 || (size_t)length >= sizeof(temporary)) return false;
+    FILE *file = fopen(temporary, "wbx");
+    if (!file) return false;
+    bool ok = write_settings(file);
     ok = !fflush(file) && !fsync(fileno(file)) && ok;
     ok = !fclose(file) && ok && !rename(temporary, media_settings_path);
     if (!ok) remove(temporary);
@@ -506,7 +530,12 @@ bool media_save_settings(void) {
 
 // A damaged file counts as far as it can be read.
 static void load_settings(void) {
+#ifdef ARCADE_ISOLATED
+    FILE *file = pending_settings;
+    pending_settings = NULL;
+#else
     FILE *file = media_settings_path ? fopen(media_settings_path, "rb") : NULL;
+#endif
     if (!file) return;
     char header[sizeof(settings_header)];
     uint32_t lengths[2];
