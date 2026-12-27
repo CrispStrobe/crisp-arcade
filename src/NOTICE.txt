@@ -1,0 +1,10 @@
+Crisp Arcade
+Copyright (c) 2026 Christian Ströbele (CrispStrobe)
+
+The Crisp Arcade runtime and player are provided under the Mozilla Public
+License 2.0. The corresponding source is available at
+https://github.com/CrispStrobe/crisp-arcade
+The license does not apply to independent game inputs. The Star Ferry example
+in this repository is also distributed under MPL 2.0. Other components
+retain their original licenses. The following notices include the terms of
+the earlier BSD-licensed CrispWright code and the compiler runtime libraries.

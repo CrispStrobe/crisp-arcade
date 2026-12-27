@@ -1,0 +1,23 @@
+{
+  "name": "crisp-arcade",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MPL-2.0",
+  "description": "Compile MakeCode Arcade projects into standalone games",
+  "repository": "github:CrispStrobe/crisp-arcade",
+  "engines": {"node": ">=22.12"},
+  "bin": {"crisp-arcade": "./cli.mjs"},
+  "exports": {
+    ".": "./src/index.mjs",
+    "./web": "./src/web/build.mjs",
+    "./setup": "./src/setup.mjs"
+  },
+  "files": ["cli.mjs", "src", "vendor", "examples", "NOTICE.md", "LICENSE"],
+  "scripts": {
+    "setup": "node cli.mjs setup",
+    "test": "node --test test/*.test.mjs",
+    "test:web": "node test/verify.mjs"
+  },
+  "dependencies": {"typescript": "5.6.3"},
+  "devDependencies": {"playwright": "1.62.1"}
+}
