@@ -5,6 +5,11 @@ Compile MakeCode Arcade projects into standalone games.
 [example](examples/star-ferry) yourself. Steer with the arrow keys, collect
 twelve stars, and hold Z to boost. Touch controls are included.
 
+[Play Beacon Shift](https://crispstrobe.github.io/crisp-arcade/beacon-shift.html)
+or build it from [the example project](examples/beacon-shift). Move with the
+direction pad or arrow keys. Press **A** (Z) near an amber beacon and **B** (X)
+near a blue beacon. Light all six. The first pair is within reach at launch.
+
 ## Build a game
 
 Use Node.js 22.12 or newer, npm and tar. Run the following in a fresh clone.
