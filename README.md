@@ -10,6 +10,9 @@ or build it from [the example project](examples/beacon-shift). Move with the
 direction pad or arrow keys. Press **A** (Z) near an amber beacon and **B** (X)
 near a blue beacon. Light all six. The first pair is within reach at launch.
 
+[Try the build-target demo](https://crispstrobe.github.io/crisp-arcade/targets/)
+for WebAssembly, RP2040 and STM32F401. [Build it locally](examples/target-lab).
+
 ## Build a game
 
 Use Node.js 22.12 or newer, npm and tar. Run the following in a fresh clone.
