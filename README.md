@@ -72,6 +72,21 @@ Run `bash test/bridge.sh` with Clang and a Linux JDK to check the native
 bridge, PCM and save format. The [Android workflow](.github/workflows/android.yml)
 also exercises two APKs on a disposable Android 15 emulator.
 
+## iOS app
+
+On macOS with Xcode and Emscripten 3.1.64, build an offline UIKit app
+with the compiled Wasm game embedded in WebKit.
+
+```sh
+node cli.mjs ios examples/beacon-shift/pxt.json Beacon.app simulator
+xcrun simctl install booted Beacon.app
+xcrun simctl launch booted org.crisp.arcade.ios
+```
+
+The `device` profile builds an unsigned ARM64 app for iPhone or iPad.
+Physical installation needs Apple signing and provisioning. The app
+uses AOT WebAssembly for the game and UIKit for the native shell.
+
 ## Check the build
 
 ```sh
