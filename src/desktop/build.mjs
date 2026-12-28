@@ -7,7 +7,7 @@ import {nativeProject} from '../index.mjs';
 import {buildCompiledProgram, compileCompiledRuntime} from '../compiled/build.mjs';
 import {sha256} from '../setup.mjs';
 
-const run = (tool, args) => execFileSync(tool, args, {encoding: 'utf8'}).trim();
+const run = (tool, args) => execFileSync(tool, args, {encoding: 'utf8', maxBuffer: 32 * 1024 * 1024}).trim();
 const sdl = variable => run('pkg-config', ['--variable=' + variable, 'sdl2']);
 
 async function macApp (app, binary, notices) {
