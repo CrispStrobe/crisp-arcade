@@ -2,13 +2,6 @@
 name: Build Arcade sample
 run-name: Build ${{ inputs.sample || 'beacon-shift' }} for ${{ inputs.target || 'linux' }}
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/build-sample.yml'
-      - 'api/**'
-      - 'test/build-api.test.mjs'
-      - 'vercel.json'
-      - 'public/**'
   workflow_dispatch:
     inputs:
       sample:
@@ -19,10 +12,14 @@ on:
         type: choice
         options: [linux, web, android]
         required: true
+concurrency:
+  group: sample-${{ inputs.sample }}-${{ inputs.target }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   build:
+    if: contains(fromJSON('["linux","web","android"]'), inputs.target)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -71,10 +68,95 @@ jobs:
               ;;
             *) exit 2 ;;
           esac
+      - name: Archive the build and preserve file modes
+        run: tar -czf arcade.tar.gz -C out .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch'
         with:
           name: ${{ inputs.sample }}-${{ inputs.target }}
-          path: out/
+          path: arcade.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+  mac:
+    if: github.event_name == 'workflow_dispatch' && contains(fromJSON('["macos","ios-simulator","ios-device"]'), inputs.target)
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      ARCADE_SAMPLE: ${{ inputs.sample }}
+      ARCADE_TARGET: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: env.ARCADE_TARGET != 'macos'
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: .cache/emsdk
+          persist-credentials: false
+      - name: Prepare SDL2 for a macOS app
+        if: env.ARCADE_TARGET == 'macos'
+        run: |
+          brew install pkgconf
+          bash scripts/setup-desktop-sdl.sh
+      - name: Compile the requested Apple app
+        run: |
+          case "$ARCADE_SAMPLE" in beacon-shift|star-ferry) ;; *) exit 2 ;; esac
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          input="examples/$ARCADE_SAMPLE/pxt.json"
+          mkdir out
+          if [[ "$ARCADE_TARGET" == macos ]]; then
+            node cli.mjs desktop "$input" out/Game.app > out/build.json
+          else
+            .cache/emsdk/emsdk install 3.1.64
+            .cache/emsdk/emsdk activate 3.1.64
+            source .cache/emsdk/emsdk_env.sh
+            node cli.mjs ios "$input" out/Game.app "${ARCADE_TARGET#ios-}" > out/build.json
+          fi
+          tar -czf arcade.tar.gz -C out .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.sample }}-${{ inputs.target }}
+          path: arcade.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'windows'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      ARCADE_SAMPLE: ${{ inputs.sample }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
+      - name: Compile the requested Windows game
+        shell: msys2 {0}
+        run: |
+          case "$ARCADE_SAMPLE" in beacon-shift|star-ferry) ;; *) exit 2 ;; esac
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          source scripts/setup-desktop-sdl.sh
+          mkdir out
+          node cli.mjs desktop "examples/$ARCADE_SAMPLE/pxt.json" out/Game > out/build.json
+          tar -czf arcade.tar.gz -C out .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ inputs.sample }}-windows
+          path: arcade.tar.gz
           if-no-files-found: error
           retention-days: 7

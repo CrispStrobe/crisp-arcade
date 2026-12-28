@@ -3,40 +3,47 @@
     "format": "uf2",
     "family": "0xe48bff56",
     "base": "a62909b15aac9c857b6fd620f3679a7f5e05a41ab27915d9427cc4b74ee626a5",
-    "sha256": "9055c740a7282afe5ecf1b151a0f1cc4d0cb48c09d4e9e32472c056b889c0daf"
+    "sha256": "9055c740a7282afe5ecf1b151a0f1cc4d0cb48c09d4e9e32472c056b889c0daf",
+    "label": "RP2040 (TomatoCube Arcade Console)"
   },
   "stm32f401": {
     "format": "uf2",
     "family": "0x57755a57",
     "base": "1915b044ab6c65c236601e9e05c7ce8acaa3b757f86bb7f6e1c745b14962aea7",
-    "sha256": "d2c9e20091c3e27ff38fb279fe89b169ea430c4b64023181e8924d41d601ee1d"
+    "sha256": "d2c9e20091c3e27ff38fb279fe89b169ea430c4b64023181e8924d41d601ee1d",
+    "label": "STM32F401 (Meowbit)"
   },
   "samd51": {
     "format": "uf2",
     "family": "0x55114460",
     "base": "c160106c8559347801cd81c14bb4569af0ea0d946fac0fe5408f22a39af497de",
-    "sha256": "e07518572d4c43f77d90eef6c7c76878daf3940ec16201319aab8b013f890166"
+    "sha256": "e07518572d4c43f77d90eef6c7c76878daf3940ec16201319aab8b013f890166",
+    "label": "SAMD51 (Kitronik ARCADE)"
   },
   "samd51adafruit": {
     "format": "uf2",
     "family": "0x55114460",
     "base": "19efcdc73769fdfdeb51aa215c528bebad59782cbc538f72f4a194326f1f42b1",
-    "sha256": "842c30c5fc1db2346a949837c2e21acdb57937aa0a82f4d505725e995ff02b97"
+    "sha256": "842c30c5fc1db2346a949837c2e21acdb57937aa0a82f4d505725e995ff02b97",
+    "label": "SAMD51 Adafruit (PyBadge and PyGamer)"
   },
   "n3": {
     "format": "hex",
     "base": "533be6dacf73215424c471cdcc0adca232b99876282f12451bbc8f8b57547365",
-    "sha256": "7c3cf6220ffe6ee325c19c96ce6103e69b2e0735127f9ff1e7110889f3bbbd25"
+    "sha256": "7c3cf6220ffe6ee325c19c96ce6103e69b2e0735127f9ff1e7110889f3bbbd25",
+    "label": "nRF52833 (N3 Arcade Shield)"
   },
   "gdk": {
     "format": "hex",
     "base": "429b694f33f0bde17af5f67b87ca7bec325d9aca297ea7bf178c8d95c3e05121",
-    "sha256": "285daaa7bb94e3de58808e0a167e9fad9ccad87089812d8b7159f37ff4ee798f"
+    "sha256": "285daaa7bb94e3de58808e0a167e9fad9ccad87089812d8b7159f37ff4ee798f",
+    "label": "nRF52833 (Game Designer's Kit)"
   },
   "n4": {
     "format": "uf2",
     "family": "0xada52840",
     "base": "6dec95e447be3440084b2e3ee685da90bbb87fe2d3115f0160ca168262a730d4",
-    "sha256": "b5d63295e30ad891835adfcb7b7b381c8905aab39d3f6b9916bcf34fbff4756c"
+    "sha256": "b5d63295e30ad891835adfcb7b7b381c8905aab39d3f6b9916bcf34fbff4756c",
+    "label": "nRF52840 (N4 experimental)"
   }
 }

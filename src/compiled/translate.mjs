@@ -575,9 +575,9 @@ ${lines.join('\n')}
       return {id: name.replace(/[^\w]/g, '_'), fields};
     });
     const reference = node => {
-      if (node.kind === K.NullKeyword) return 'NULLV';
+      if (node.kind === K.NullKeyword) return 'NULL';
       if (!ts.isIdentifier(node) || !this.functions.has(node.text)) refuse(`class member ${show(node)}`);
-      return this.functionValue(node.text);
+      return `&object_${this.functions.get(node.text).id}`;
     };
     const known = new Set(['name', 'numFields', 'classNo', 'lastSubtypeNo', 'maxBgInstances', 'toStringMethod', 'methods', 'iface']);
     for (const {id, fields} of readers) {
@@ -589,13 +589,13 @@ ${lines.join('\n')}
       fields.id = id;
     }
     for (const {id, fields} of readers) {
-      const iface = fields.iface.length ? fields.iface : [[0, 'UNDEF']];
+      const iface = fields.iface.length ? fields.iface : [[0, 'NULL']];
       lines.push(`static const IfaceEntry IF_${id}[] = {${iface.map(([symbol, fn]) => `{${symbol}, ${fn}}`).join(', ')}};`);
-      const methods = Array.from({length: Math.max(1, this.methods.size)}, (_, i) => fields.methods.get(i) ?? 'UNDEF');
-      lines.push(`static const V ME_${id}[] = {${methods.join(', ')}};`);
+      const methods = Array.from({length: Math.max(1, this.methods.size)}, (_, i) => fields.methods.get(i) ?? 'NULL');
+      lines.push(`static const Func *const ME_${id}[] = {${methods.join(', ')}};`);
       const number = key => Number(fields.get(key).getText());
       const toText = fields.has('toStringMethod') && fields.get('toStringMethod').kind !== K.NullKeyword &&
-        fields.get('toStringMethod').getText() !== 'undefined' ? reference(fields.get('toStringMethod')) : 'UNDEF';
+        fields.get('toStringMethod').getText() !== 'undefined' ? reference(fields.get('toStringMethod')) : 'NULL';
       lines.push(`static VTable VT_${id} = {${cString(fields.get('name').text)}, ${number('numFields')}, ${number('classNo')}, ` +
         `${number('lastSubtypeNo')}, ${toText}, ME_${id}, IF_${id}, ${fields.iface.length}, NULL};`);
     }
@@ -605,7 +605,7 @@ ${lines.join('\n')}
     lines.push(`static const int32_t config_keys[] = {${this.config.map(([key]) => key).join(', ') || 0}};`);
     lines.push(`static const double config_values[] = {${this.config.map(([, value]) => value).join(', ') || 0}};`);
     lines.push(`const Program rt_program = {${cString(this.title)}, ${cString(this.id)}, G, ${this.globals.size}, global_names,
-  symbols, ${this.symbols.size}, vtables, ${readers.length}, config_keys, config_values, ${this.config.length}, ${this.functionValue(this.main)}};`);
+  symbols, ${this.symbols.size}, vtables, ${readers.length}, config_keys, config_values, ${this.config.length}, &object_${this.functions.get(this.main).id}};`);
     return lines.join('\n');
   }
 
@@ -616,9 +616,9 @@ ${lines.join('\n')}
       '#pragma GCC diagnostic ignored "-Wunused-function"',
       '#pragma GCC diagnostic ignored "-Wunused-label"',
       '#define HEADER(kind) {kind, 0, 1, 0, 0, NULL}',
-      '#define FNV(x) ((V)(uintptr_t)&object_##x + V_OBJECT)',
-      '#define HEXV(x) ((V)(uintptr_t)&buffer_##x + V_OBJECT)',
-      '#define STR(n) ((V)(uintptr_t)&string_##n + V_OBJECT)',
+      '#define FNV(x) v_obj(&object_##x)',
+      '#define HEXV(x) v_obj(&buffer_##x)',
+      '#define STR(n) v_obj(&string_##n)',
       '#define STRING(n, count, ...) static struct {Obj h; uint32_t len, hash, sym; uint16_t d[count + 1];} string_##n = ' +
         '{HEADER(K_STRING), count, 0, 0, {__VA_ARGS__}}'];
     lines.push(`static V G[${Math.max(1, this.globals.size)}];`);

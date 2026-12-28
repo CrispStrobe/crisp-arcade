@@ -11,10 +11,10 @@ try {
     if (!response.ok) throw new Error('Could not load the board list.');
     const boards = await response.json();
     for (const [variant, details] of Object.entries(boards)) {
-        board.add(new Option(details.label, variant));
+        board.add(new Option(details.label + " (." + details.format + ")", variant));
     }
     const showFilename = () => {
-        document.querySelector('#filename').textContent = boards[board.value].pxtKey + '.hex';
+        document.querySelector('#filename').textContent = boards[board.value].base + '.hex';
         base.value = '';
         status.textContent = '';
         download.hidden = true;
@@ -42,7 +42,7 @@ form.addEventListener('submit', async event => {
     try {
         const hex = await file.text();
         worker = new Worker('worker.js');
-        const {bytes, error} = await new Promise((resolve, reject) => {
+        const {bytes, format, error} = await new Promise((resolve, reject) => {
             const timeout = setTimeout(() => reject(new Error('Compilation timed out.')), 45000);
             worker.onmessage = event => {
                 clearTimeout(timeout);
@@ -58,7 +58,7 @@ form.addEventListener('submit', async event => {
         const blob = new Blob([bytes], {type: 'application/octet-stream'});
         url = URL.createObjectURL(blob);
         download.href = url;
-        download.download = 'beacon-shift-' + variant + '.uf2';
+        download.download = 'beacon-shift-' + variant + '.' + format;
         download.hidden = false;
         status.textContent = 'Built ' + bytes.length.toLocaleString() + ' bytes.';
     } catch (error) {

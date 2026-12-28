@@ -20,6 +20,7 @@ export async function nativeProject (input) {
 }
 
 export async function buildLinux (input, output) {
+    if (process.platform !== 'linux') throw new Error('The Linux exporter requires Linux. Use desktop for a native desktop build.');
     const {c, notices, sdk, program} = await nativeProject(input);
     const temp = await mkdtemp(join(tmpdir(), 'arcade-'));
     try {

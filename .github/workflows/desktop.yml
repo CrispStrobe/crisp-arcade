@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Native macOS, iOS and Windows
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'cli.mjs'
+      - 'src/**'
+      - 'test/desktop.mjs'
+      - 'test/ios-simulator.js'
+      - 'scripts/setup-desktop-sdl.sh'
+concurrency:
+  group: arcade-native-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - name: Build and verify the macOS ARM64 app
+        run: |
+          brew install pkgconf
+          bash scripts/setup-desktop-sdl.sh
+      - name: Run the macOS package
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          node cli.mjs desktop test/check.ts Check.app
+          lipo Check.app/Contents/MacOS/Arcade -verify_arch arm64
+          node test/desktop.mjs Check.app/Contents/MacOS/Arcade
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: ${{ !cancelled() }}
+        id: emsdk
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: .cache/emsdk
+          persist-credentials: false
+      - name: Build a simulator app and an unsigned device app
+        id: ios
+        if: ${{ !cancelled() && steps.emsdk.outcome == 'success' }}
+        run: |
+          .cache/emsdk/emsdk install 3.1.64
+          .cache/emsdk/emsdk activate 3.1.64
+          source .cache/emsdk/emsdk_env.sh
+          node cli.mjs ios test/check.ts Simulator.app simulator org.crisp.arcade.checked
+          node cli.mjs ios examples/beacon-shift/pxt.json Device.app device
+          xcrun vtool -show-build Simulator.app/Arcade | grep IOSSIMULATOR
+          xcrun vtool -show-build Device.app/Arcade | grep -E 'platform +IOS$'
+      - name: Play the fixture in the iOS simulator
+        if: ${{ !cancelled() && steps.ios.outcome == 'success' }}
+        run: |
+          cp test/ios-simulator.js Simulator.app/simulator-check.js
+          codesign --force --sign - Simulator.app
+          device=$(xcrun simctl list devices available --json | jq -er '
+            [.devices[] | .[] | select(.name | startswith("iPhone"))] | first.udid')
+          xcrun simctl boot "$device"
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" Simulator.app
+          xcrun simctl launch "$device" org.crisp.arcade.checked --arcade-smoke
+          for _ in {1..30}; do
+            xcrun simctl spawn "$device" log show --last 1m --predicate 'eventMessage CONTAINS "ArcadeSmoke"' > smoke.log
+            if grep -F 'ArcadeSmoke passed input and reset' smoke.log; then exit 0; fi
+            if grep -F 'ArcadeSmoke failed' smoke.log; then exit 1; fi
+            sleep 2
+          done
+          cat smoke.log
+          exit 1
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
+      - name: Build and verify the Windows x64 package
+        shell: msys2 {0}
+        run: |
+          git config --global core.autocrlf false
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          source scripts/setup-desktop-sdl.sh
+          node cli.mjs desktop test/check.ts Check
+          objdump -f Check/Arcade.exe | grep 'pei-x86-64'
+          node test/desktop.mjs Check/Arcade.exe

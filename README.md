@@ -11,7 +11,7 @@ direction pad or arrow keys. Press **A** (Z) near an amber beacon and **B** (X)
 near a blue beacon. Light all six. The first pair is within reach at launch.
 
 [Try the build-target demo](https://crispstrobe.github.io/crisp-arcade/targets/)
-for WebAssembly, RP2040 and STM32F401. [Build it locally](examples/target-lab).
+for WebAssembly and seven console profiles. [Build it locally](examples/target-lab).
 
 ## Build a game
 
@@ -41,6 +41,25 @@ cache. Set `CRISP_ARCADE_SDK` to reuse an existing verified Arcade SDK.
 Compilation is offline. Nineteen extension releases are included. Additional
 locked dependencies require their checked files in `BW_ARCADE_EXTENSION_CACHE`
 using CrispWright's cache layout.
+
+## Native desktop packages
+
+Use Apple Silicon macOS with Apple Clang and pkgconf, or x64 Windows with
+MSYS2 UCRT64 GCC and pkgconf. Use SDL2 2.32.10 as in the
+[desktop workflow](.github/workflows/desktop.yml). Set `PKG_CONFIG_PATH`
+to its pkg-config directory and `CRISP_SDL2_LICENSE` to its license.
+Run setup first.
+
+```sh
+node cli.mjs desktop examples/beacon-shift/pxt.json Beacon.app  # macOS
+node cli.mjs desktop examples/beacon-shift/pxt.json Beacon      # Windows
+```
+
+Open the Mac app or run `Beacon/Arcade.exe`. The output bundles SDL2 and
+its notice. The macOS development bundle uses an ad hoc signature.
+Store signing, notarization, Intel Macs and Windows ARM64 are separate targets.
+
+See the [iOS app exporter](src/ios) for iPhone and iPad build instructions.
 
 ## Native Android APK
 
@@ -110,7 +129,10 @@ curl -X POST "$ARCADE_BUILD_URL/api/builds" \
 
 A successful submission returns 202 and its status URL. Fetch that URL
 with the same key. Completed builds link to the public Actions run's
-artifacts, where a GitHub account can download the bundle. This endpoint
+artifacts, where a GitHub account can download the bundle. Each artifact
+contains an archive that preserves executable permissions. A new request
+for the same sample and target can supersede an earlier queued request.
+This endpoint
 builds the repository's original samples. The browser demo also supports
 console compilation against a local base.
 

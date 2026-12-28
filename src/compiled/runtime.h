@@ -71,12 +71,12 @@ struct Frame {
     V in[];
 };
 
-typedef struct IfaceEntry { uint32_t sym; V fn; } IfaceEntry; // NULLV: plain field
+typedef struct IfaceEntry { uint32_t sym; const Func *fn; } IfaceEntry; // NULL: plain field
 struct VTable {
     const char *name;
     int32_t fields, class_no, last_subtype;
-    V to_string;                // UNDEF without a toString method
-    const V *methods;           // by method number, UNDEF when absent
+    const Func *to_string;      // NULL without a toString method
+    const Func *const *methods; // by method number, NULL when absent
     const IfaceEntry *iface;
     uint32_t iface_count;
     struct VTableIndex *index;  // symbol tables, built at start
@@ -95,7 +95,7 @@ typedef struct Program {
     const char *const *symbols; uint32_t symbol_count;
     VTable *const *vtables; uint32_t vtable_count;
     const int32_t *config_keys; const double *config_values; uint32_t config_count;
-    V main;
+    const Func *main;           // tagged only after native pointer relocation
 } Program;
 extern const Program rt_program;
 
@@ -247,12 +247,15 @@ static inline V vt_iface(V o, uint32_t sym) { // o.vtable.iface[key]
     const VTable *vt = vt_of(o);
     if (!vt || vt == &rt_map_vtable) rt_no_property(UNDEF, "iface");
     const uint32_t entry = sym < vt->index->cap ? vt->index->iface[sym] : 0;
-    return entry ? vt->iface[entry - 1].fn : UNDEF;
+    if (!entry) return UNDEF;
+    const Func *fn = vt->iface[entry - 1].fn;
+    return fn ? v_obj(fn) : NULLV;
 }
 static inline V vt_method(V o, uint32_t method) { // o.vtable.methods.name
     const VTable *vt = vt_of(o);
     if (!vt || !vt->methods) rt_no_property(vt ? NULLV : UNDEF, "methods");
-    return vt->methods[method];
+    const Func *fn = vt->methods[method];
+    return fn ? v_obj(fn) : UNDEF;
 }
 static inline bool rt_subtype(V o, const VTable *t) {
     if (!js_truthy(o)) return false;

@@ -572,7 +572,7 @@ V js_add_slow(V a, V b) {
 double js_mod_slow(double a, double b) { return fmod(a, b); }
 
 // ---- records ----
-const VTable rt_map_vtable = {.name = "_Map", .to_string = UNDEF};
+const VTable rt_map_vtable = {.name = "_Map"};
 
 static void cover_symbol(VTableIndex *index, uint32_t sym) {
     if (sym < index->cap) return;
@@ -1323,7 +1323,7 @@ void rt_start(uint32_t seed) {
     Frame *top = rt_frame_new(0), *main = rt_frame_new(0);
     top->fn = v_obj(&top_function);
     main->parent = top;
-    main->fn = rt_program.main;
+    main->fn = v_obj(rt_program.main);
     main->depth = 1;
     main->waiting = 1;
     loop(main);
@@ -1765,11 +1765,11 @@ static void text_ready(Task *t, V value) {
 }
 V px_String__stringConv(V v) {
     const Resume resume = rt_get_resume();
-    if (is_kind(v, K_RECORD) && js_truthy(as_rec(v)->vt->to_string)) {
+    if (is_kind(v, K_RECORD) && as_rec(v)->vt->to_string) {
         Task *t = task_new(text_ready);
         t->resume = resume;
         t->has_resume = true;
-        promise_then(rt_run_fiber(as_rec(v)->vt->to_string, v, UNDEF, UNDEF), t);
+        promise_then(rt_run_fiber(v_obj(as_rec(v)->vt->to_string), v, UNDEF, UNDEF), t);
     } else resume_in_place(resume, js_string(v));
     return UNDEF;
 }

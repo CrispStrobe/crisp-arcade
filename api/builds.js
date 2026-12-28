@@ -6,7 +6,7 @@ const workflow = 'build-sample.yml';
 const github = 'https://api.github.com/repos/' + repository;
 const catalog = {
     samples: ['beacon-shift', 'star-ferry'],
-    targets: ['linux', 'web', 'android'],
+    targets: ['linux', 'web', 'android', 'macos', 'windows', 'ios-simulator', 'ios-device'],
     firmwareDemo: 'https://crispstrobe.github.io/crisp-arcade/targets/'
 };
 const response = (data, status = 200, headers = {}) =>
@@ -49,7 +49,7 @@ export function createBuildHandler({settings = process.env, fetcher = fetch} = {
         }
         // Caller-supplied repository credentials are only forwarded to GitHub.
         const token = settings.ARCADE_ACTIONS_TOKEN ?? request.headers.get('x-arcade-actions-token');
-        if (!token || token.length > 256 || !/^[a-zA-Z0-9_]+$/.test(token))
+        if (!token || token.length > 4096 || !/^[\x21-\x7e]+$/.test(token))
             return response({error: 'A repository Actions credential is required'}, 401);
         const headers = {authorization: 'Bearer ' + token,
             accept: 'application/vnd.github+json', 'x-github-api-version': '2026-03-10'};

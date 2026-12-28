@@ -3,11 +3,20 @@
 // SDL2 host for compiled Arcade programs. The probe commands are those of the
 // source-lowered host next door, so the same audits and replays drive both.
 #include "core.h"
+#define SDL_MAIN_HANDLED
 #include <SDL.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include "arcade-win.h"
+#include <wchar.h>
+#else
 #include <unistd.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
+#endif
 
 enum { AUDIO_RATE = 44100, PLAYERS = 4 };
 
@@ -39,13 +48,70 @@ static void save_settings(void) {
     if (!media_save_settings()) fputs("Arcade could not save the settings. They remain available for this session.\n", stderr);
 }
 
+#ifdef _WIN32
+// Quote a single argument for the Microsoft C startup parser.
+static wchar_t *append_argument(wchar_t *out, const wchar_t *input) {
+    *out++ = L'"';
+    size_t slashes = 0;
+    for (; *input; input++) {
+        if (*input == L'\\') {
+            slashes++;
+            continue;
+        }
+        if (*input == L'"') slashes = 2 * slashes + 1;
+        while (slashes) { *out++ = L'\\'; slashes--; }
+        *out++ = *input;
+    }
+    while (slashes) { *out++ = L'\\'; *out++ = L'\\'; slashes--; }
+    *out++ = L'"';
+    return out;
+}
+
+static void restart_windows(char **args) {
+    wchar_t exe[32768];
+    const DWORD length = GetModuleFileNameW(NULL, exe, ARRAYSIZE(exe));
+    if (!length || length >= ARRAYSIZE(exe)) fail("Restart Arcade program", "Cannot locate the executable");
+    wchar_t command[32768];
+    if (2 * length + 4 >= ARRAYSIZE(command)) fail("Restart Arcade program", "Executable path is too long");
+    wchar_t *out = append_argument(command, exe);
+    for (char **arg = args + 1; *arg; arg++) {
+        wchar_t *wide = arcade_wide(*arg);
+        if (!wide || 2 * wcslen(wide) + 4 >= ARRAYSIZE(command) - (size_t)(out - command))
+            fail("Restart Arcade program", "Invalid arguments");
+        *out++ = L' ';
+        out = append_argument(out, wide);
+        free(wide);
+    }
+    *out = 0;
+    STARTUPINFOW startup = {.cb = sizeof(startup), .dwFlags = STARTF_USESTDHANDLES,
+        .hStdInput = GetStdHandle(STD_INPUT_HANDLE), .hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE),
+        .hStdError = GetStdHandle(STD_ERROR_HANDLE)};
+    PROCESS_INFORMATION process;
+    if (!CreateProcessW(exe, command, NULL, NULL, TRUE, 0, NULL, NULL, &startup, &process))
+        fail("Restart Arcade program", "CreateProcessW failed");
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    exit(EXIT_SUCCESS);
+}
+#endif
+
 /** Restarting replaces the process: nothing of the old run can leak into the new one. */
 static void restart(char **args) {
     save_settings();
     fflush(stdout);
+#ifdef _WIN32
+    restart_windows(args);
+#else
+#ifdef __linux__
     execv("/proc/self/exe", args);
+#elif defined(__APPLE__)
+    char path[4096];
+    uint32_t size = sizeof(path);
+    if (!_NSGetExecutablePath(path, &size)) execv(path, args);
+#endif
     execv(args[0], args);
     fail("Restart Arcade program", strerror(errno));
+#endif
 }
 
 // ---- keyboard: SDL keys as the browser numbers them ----
@@ -130,7 +196,11 @@ static void write_frame(const char *directory, unsigned frame, double millis) {
     char path[4096];
     const int length = snprintf(path, sizeof(path), "%s/frame-%u.rgb", directory, frame);
     if (length < 0 || (size_t)length >= sizeof(path)) fail("Write Arcade frame", "path is too long");
+#ifdef _WIN32
+    FILE *file = arcade_fopen(path, L"wb");
+#else
     FILE *file = fopen(path, "wb");
+#endif
     if (!file) fail("Open Arcade frame", strerror(errno));
     if (fwrite(rgb, 3, size, file) != size || fclose(file)) fail("Write Arcade frame", strerror(errno));
     free(rgb);
@@ -319,6 +389,7 @@ static bool dispatch(void) {
 static void sdl_check(bool ok, const char *what) { if (!ok) fail(what, SDL_GetError()); }
 
 static void play(char **argv) {
+    SDL_SetMainReady();
     sdl_check(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) >= 0, "Initialize SDL");
     atexit(SDL_Quit);
     SDL_Window *window = SDL_CreateWindow(rt_program.title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
@@ -361,7 +432,7 @@ static void play(char **argv) {
     save_settings();
 }
 
-int main(int argc, char **argv) {
+static int run_game(int argc, char **argv) {
     rt_probe = argc >= 3 && !strcmp(argv[1], "--probe");
     if (argc != 1 && !rt_probe) {
         fprintf(stderr, "Usage: %s [--probe output-directory [BUTTON|+BUTTON|-BUTTON|wait=MILLISECONDS|poll=MILLISECONDS ...]]\n", argv[0]);
@@ -375,3 +446,23 @@ int main(int argc, char **argv) {
     } else play(argv);
     return EXIT_SUCCESS;
 }
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t **wide) {
+    char **args = calloc((size_t)argc + 1, sizeof(*args));
+    if (!args) fail("Start Arcade program", "Out of memory");
+    for (int i = 0; i < argc; i++) {
+        const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide[i], -1, NULL, 0, NULL, NULL);
+        if (!size || !(args[i] = malloc((size_t)size)) ||
+            !WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide[i], -1, args[i], size, NULL, NULL))
+            fail("Start Arcade program", "Cannot read command line");
+    }
+    // Probe restart can repoint argv entries inside the original strings.
+    // These arguments live for the lifetime of the game process.
+    return run_game(argc, args);
+}
+#else
+int main(int argc, char **argv) {
+    return run_game(argc, argv);
+}
+#endif
