@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Live Arcade build API
+on: workflow_dispatch
+permissions:
+  actions: write
+jobs:
+  dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      ARCADE_API_KEY: ${{ secrets.ARCADE_PUBLIC_BUILD_API_KEY }}
+      ARCADE_ACTIONS_TOKEN: ${{ github.token }}
+    steps:
+      - name: Submit a Linux sample to the deployed API
+        run: |
+          test -n "$ARCADE_API_KEY"
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          url = 'https://crisp-arcade-builds.vercel.app/api/builds'
+          headers = {'Authorization': 'Bearer ' + os.environ['ARCADE_API_KEY'],
+                     'X-Arcade-Actions-Token': os.environ['ARCADE_ACTIONS_TOKEN'],
+                     'Content-Type': 'application/json'}
+          def request(url, data=None):
+              req = urllib.request.Request(url, data=data, headers=headers)
+              with urllib.request.urlopen(req, timeout=20) as res:
+                  return res.status, json.load(res)
+          status, build = request(url, b'{"sample":"beacon-shift","target":"linux"}')
+          assert status == 202
+          job = int(build['id'])
+          print('Dispatched', job, flush=True)
+          for attempt in range(8):
+              _, state = request(url + '?id=' + str(job))
+              if state['status'] == 'completed':
+                  assert state['conclusion'] == 'success' and state['artifacts'], state
+                  print('Artifact run', state['artifacts'], flush=True)
+                  break
+              time.sleep(60)
+          else:
+              raise RuntimeError('Dispatched build has not completed')
+          PY

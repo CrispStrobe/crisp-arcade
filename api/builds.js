@@ -39,14 +39,19 @@ export function createBuildHandler({settings = process.env, fetcher = fetch} = {
         const {searchParams} = new URL(request.url);
         const id = searchParams.get('id');
         if (request.method === 'GET' && id === null) {
-            return response({...catalog, submissions: Boolean(settings.ARCADE_API_KEY && settings.ARCADE_ACTIONS_TOKEN)});
+            return response({...catalog, submissions: Boolean(settings.ARCADE_API_KEY),
+                needsActionsCredential: !settings.ARCADE_ACTIONS_TOKEN});
         }
         if (!['GET', 'POST'].includes(request.method)) return response({error: 'Method not allowed'}, 405, {allow: 'GET, POST'});
-        if (!settings.ARCADE_API_KEY || !settings.ARCADE_ACTIONS_TOKEN) return response({error: 'Build submissions are unavailable'}, 503);
+        if (!settings.ARCADE_API_KEY) return response({error: 'Build submissions are unavailable'}, 503);
         if (!timingSafeEqual(hash(request.headers.get('authorization') ?? ''), hash('Bearer ' + settings.ARCADE_API_KEY))) {
             return response({error: 'Unauthorized'}, 401, {'www-authenticate': 'Bearer'});
         }
-        const headers = {authorization: 'Bearer ' + settings.ARCADE_ACTIONS_TOKEN,
+        // Caller-supplied repository credentials are only forwarded to GitHub.
+        const token = settings.ARCADE_ACTIONS_TOKEN ?? request.headers.get('x-arcade-actions-token');
+        if (!token || token.length > 256 || !/^[a-zA-Z0-9_]+$/.test(token))
+            return response({error: 'A repository Actions credential is required'}, 401);
+        const headers = {authorization: 'Bearer ' + token,
             accept: 'application/vnd.github+json', 'x-github-api-version': '2026-03-10'};
         const options = {headers, redirect: 'error', signal: AbortSignal.timeout(10000)};
         try {

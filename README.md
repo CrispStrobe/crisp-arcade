@@ -76,14 +76,16 @@ also exercises two APKs on a disposable Android 15 emulator.
 
 Deploy this repository as a Vercel Node.js project. `GET /api/builds`
 returns the supported samples and targets. Set `ARCADE_API_KEY` to an
-operator-generated secret and `ARCADE_ACTIONS_TOKEN` to a fine-grained
-GitHub credential restricted to this repository with Actions write access.
-Keep both variables server-side. The API accepts a bearer key and queues
-builds on GitHub Actions.
+operator-generated secret. Use a fine-grained GitHub credential with
+Actions write access to this repository. Supply it per request in
+`X-Arcade-Actions-Token` or configure it in the server's
+`ARCADE_ACTIONS_TOKEN` environment variable. The API queues builds on
+GitHub Actions.
 
 ```sh
 curl -X POST "$ARCADE_BUILD_URL/api/builds" \
   -H "Authorization: Bearer $ARCADE_API_KEY" \
+  -H "X-Arcade-Actions-Token: $ARCADE_ACTIONS_TOKEN" \
   -H 'Content-Type: application/json' \
   --data '{"sample":"beacon-shift","target":"linux"}'
 ```

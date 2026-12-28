@@ -4,7 +4,7 @@ import test from 'node:test';
 import {createBuildHandler} from '../api/builds.js';
 
 const url = 'https://builds.example/api/builds';
-const settings = {ARCADE_API_KEY: 'test-secret', ARCADE_ACTIONS_TOKEN: 'test-actions'};
+const settings = {ARCADE_API_KEY: 'test-secret', ARCADE_ACTIONS_TOKEN: 'test_actions'};
 const headers = {'authorization': 'Bearer test-secret', 'content-type': 'application/json'};
 const post = (body, options = headers) =>
     new Request(url, {method: 'POST', headers: options, body: JSON.stringify(body)});
@@ -30,7 +30,7 @@ test('rejects unauthorized requests and inputs outside the sample and target cat
 test('dispatches only the configured workflow and returns its actual run ID', async () => {
     const build = createBuildHandler({settings, fetcher: async (target, options) => {
         assert.equal(target, 'https://api.github.com/repos/CrispStrobe/crisp-arcade/actions/workflows/build-sample.yml/dispatches');
-        assert.equal(options.headers.authorization, 'Bearer test-actions');
+        assert.equal(options.headers.authorization, 'Bearer test_actions');
         assert.deepEqual(JSON.parse(options.body), {ref: 'main', inputs: sample});
         return Response.json({workflow_run_id: 123});
     }});
@@ -50,4 +50,18 @@ test('reports artifacts only for successful dispatch runs of the build workflow'
     assert.equal((await (await build(request())).json()).artifacts, null);
     job.path = '.github/workflows/android.yml';
     assert.equal((await build(request())).status, 404);
+});
+
+test('accepts a short-lived repository credential without storing it', async () => {
+    const build = createBuildHandler({
+        settings: {ARCADE_API_KEY: 'test-secret'},
+        fetcher: async (_, options) => {
+            assert.equal(options.headers.authorization, 'Bearer ghs_temporary');
+            return Response.json({workflow_run_id: 321});
+        }
+    });
+    assert.equal((await build(post(sample))).status, 401);
+    const result = await build(post(sample, {...headers, 'x-arcade-actions-token': 'ghs_temporary'}));
+    assert.equal(result.status, 202);
+    assert.equal((await result.json()).id, 321);
 });
