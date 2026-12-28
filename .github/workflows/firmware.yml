@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Console firmware
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/firmware.yml'
+      - 'examples/target-lab/**'
+      - 'examples/beacon-shift/**'
+      - 'src/firmware/**'
+      - 'src/pxt/**'
+permissions:
+  contents: read
+jobs:
+  all-boards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: .cache/emsdk
+          persist-credentials: false
+      - name: Download the declared bases and validate each firmware build
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          npm test
+          mkdir -p .cache/firmware
+          jq -er 'to_entries[] | [.key,.value.format,.value.base,.value.sha256] | @tsv' src/firmware/boards.json > boards.txt
+          while read -r board format key sha; do
+            [[ "$key" =~ ^[0-9a-f]{64}$ && "$sha" =~ ^[0-9a-f]{64}$ ]]
+            base=".cache/firmware/$key.hex"
+            curl --fail --silent --show-error --retry 2 -o "$base" "https://cdn.makecode.com/compile/$key.hex"
+            printf '%s  %s\n' "$sha" "$base" | sha256sum -c
+            node cli.mjs firmware examples/beacon-shift/pxt.json ".cache/$board.$format" "$board" "$base"
+          done < boards.txt
+      - name: Check compilation in three browser engines
+        run: |
+          .cache/emsdk/emsdk install 3.1.64
+          .cache/emsdk/emsdk activate 3.1.64
+          source .cache/emsdk/emsdk_env.sh
+          npx playwright install --with-deps chromium firefox webkit
+          node examples/target-lab/build.mjs .cache/site
+          python3 -m http.server 8752 --bind 127.0.0.1 --directory .cache/site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --silent --show-error --fail --retry 5 --retry-connrefused http://127.0.0.1:8752/ -o /dev/null
+          node examples/target-lab/verify.mjs http://127.0.0.1:8752/ .cache/firmware
+          node test/play-beacon.mjs .cache/site/play.html
