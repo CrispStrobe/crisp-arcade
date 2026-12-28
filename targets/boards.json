@@ -1,0 +1,14 @@
+{
+  "rp2040": {
+    "label": "RP2040 (TomatoCube Arcade Console)",
+    "pxtKey": "a62909b15aac9c857b6fd620f3679a7f5e05a41ab27915d9427cc4b74ee626a5",
+    "sha256": "9055c740a7282afe5ecf1b151a0f1cc4d0cb48c09d4e9e32472c056b889c0daf",
+    "family": 3834380118
+  },
+  "stm32f401": {
+    "label": "STM32F401 (Meowbit)",
+    "pxtKey": "1915b044ab6c65c236601e9e05c7ce8acaa3b757f86bb7f6e1c745b14962aea7",
+    "sha256": "d2c9e20091c3e27ff38fb279fe89b169ea430c4b64023181e8924d41d601ee1d",
+    "family": 1467308631
+  }
+}

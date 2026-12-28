@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon Shift · Arcade build targets</title>
+<style>
+  body { margin: 0; background: #101523; color: #eef4ff; font: 16px/1.5 system-ui, sans-serif }
+  main { width: min(90%, 640px); margin: clamp(24px, 8vh, 80px) auto }
+  h1 { font-size: clamp(32px, 7vw, 58px); margin: 0; line-height: 1.1 }
+  h2 { font-size: 19px; margin: 0 0 8px }
+  p { color: #b6c4df }
+  section { border-top: 1px solid #384461; margin-top: 28px; padding-top: 22px }
+  a { color: #73ebca }
+  button, select, input { font: inherit; max-width: 100% }
+  label { display: block; margin: 14px 0 4px }
+  button { display: block; margin: 16px 0; padding: 8px 15px; border: 0; border-radius: 6px; background: #73ebca; color: #101523 }
+  button:disabled { opacity: .55 }
+  select { padding: 7px; color: #eef4ff; background: #222b41; border: 1px solid #677691; border-radius: 5px }
+  code { overflow-wrap: anywhere }
+  output { display: block; }
+</style>
+<script type="module" src="page.js"></script>
+</head>
+<body><main>
+<h1>Beacon Shift</h1>
+<p>One MakeCode Arcade project, three build targets.</p>
+<section>
+<h2>WebAssembly</h2>
+<p>The build script compiled the game to Wasm ahead of time.</p>
+<a href="play.html">Play the WebAssembly build</a>
+</section>
+<section>
+<h2>Console firmware</h2>
+<p>PXT compiles the game to a UF2 in your browser. The firmware base stays on your device.</p>
+<form>
+<label for="board">Board</label>
+<select id="board" required></select>
+<label for="base">Matching PXT 4.2.1 firmware base (.hex)</label>
+<input id="base" type="file" accept=".hex" required>
+<p>Expected filename <code id="filename"></code></p>
+<button disabled>Compile UF2</button>
+</form>
+<output role="status" id="status"></output>
+<a id="download" hidden>Download UF2</a>
+</section>
+<section>
+<a href="../">Arcade games</a> · <a href="https://github.com/CrispStrobe/crisp-arcade">Source</a>
+· <a href="LICENSE-PXT.txt">PXT license</a> · <a href="LICENSE-ARCADE.txt">Arcade license</a>
+</section>
+</main></body>
+</html>
