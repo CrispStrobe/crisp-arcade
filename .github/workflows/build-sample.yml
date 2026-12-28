@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Build Arcade sample
+run-name: Build ${{ inputs.sample || 'beacon-shift' }} for ${{ inputs.target || 'linux' }}
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/build-sample.yml'
+      - 'api/**'
+      - 'test/build-api.test.mjs'
+      - 'vercel.json'
+      - 'public/**'
+  workflow_dispatch:
+    inputs:
+      sample:
+        type: choice
+        options: [beacon-shift, star-ferry]
+        required: true
+      target:
+        type: choice
+        options: [linux, web, android]
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ARCADE_SAMPLE: ${{ inputs.sample || 'beacon-shift' }}
+      ARCADE_TARGET: ${{ inputs.target || 'linux' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - name: Verify the API contract and install the pinned PXT SDK
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test test/build-api.test.mjs
+          node cli.mjs setup
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: env.ARCADE_TARGET == 'web'
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: .cache/emsdk
+          persist-credentials: false
+      - name: Compile the requested sample
+        run: |
+          case "$ARCADE_SAMPLE" in beacon-shift|star-ferry) ;; *) exit 2 ;; esac
+          input="examples/$ARCADE_SAMPLE/pxt.json"
+          mkdir out
+          case "$ARCADE_TARGET" in
+            linux)
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends libsdl2-dev pkg-config
+              node cli.mjs linux "$input" out/game > out/build.json
+              SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy out/game/arcade-probe --probe "$RUNNER_TEMP" wait=200 +a wait=100 -a
+              ;;
+            web)
+              .cache/emsdk/emsdk install 3.1.64
+              .cache/emsdk/emsdk activate 3.1.64
+              source .cache/emsdk/emsdk_env.sh
+              node cli.mjs web "$input" out/game.html > out/build.json
+              ;;
+            android)
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;26.3.11579264" "build-tools;35.0.0"
+              ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264" node cli.mjs android "$input" out/game.apk > out/build.json
+              ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: ${{ inputs.sample }}-${{ inputs.target }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7

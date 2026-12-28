@@ -42,6 +42,8 @@ Compilation is offline. Nineteen extension releases are included. Additional
 locked dependencies require their checked files in `BW_ARCADE_EXTENSION_CACHE`
 using CrispWright's cache layout.
 
+See the [iOS app exporter](src/ios) for iPhone and iPad build instructions.
+
 ## Native Android APK
 
 Use x86-64 Linux, a JDK (17 or 21), zip and the Android SDK command-line
@@ -90,20 +92,29 @@ hardware and native dependency set PXT requests. The integrated hardware
 picker identifies the profile for a product. Review the board and base
 terms before redistributing firmware. The exporter never flashes hardware.
 
-## iOS app
+## Build API
 
-On macOS with Xcode and Emscripten 3.1.64, build an offline UIKit app
-with the compiled Wasm game embedded in WebKit.
+Deploy this repository as a Vercel Node.js project. `GET /api/builds`
+returns the supported samples and targets. Set `ARCADE_API_KEY` to an
+operator-generated secret. Use a fine-grained GitHub credential with
+Actions write access to this repository. Supply it per request in
+`X-Arcade-Actions-Token` or configure it in the server's
+`ARCADE_ACTIONS_TOKEN` environment variable. The API queues builds on
+GitHub Actions.
 
 ```sh
-node cli.mjs ios examples/beacon-shift/pxt.json Beacon.app simulator org.crisp.arcade.beacon
-xcrun simctl install booted Beacon.app
-xcrun simctl launch booted org.crisp.arcade.beacon
+curl -X POST "$ARCADE_BUILD_URL/api/builds" \
+  -H "Authorization: Bearer $ARCADE_API_KEY" \
+  -H "X-Arcade-Actions-Token: $ARCADE_ACTIONS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data '{"sample":"beacon-shift","target":"linux"}'
 ```
 
-The `device` profile builds an unsigned ARM64 app for iPhone or iPad.
-Physical installation needs Apple signing and provisioning. The app
-uses AOT WebAssembly for the game and UIKit for the native shell.
+A successful submission returns 202 and its status URL. Fetch that URL
+with the same key. Completed builds link to the public Actions run's
+artifacts, where a GitHub account can download the bundle. This endpoint
+builds the repository's original samples. The browser demo also supports
+console compilation against a local base.
 
 ## Check the build
 
