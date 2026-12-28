@@ -4,6 +4,9 @@ const [command, input, output, ...extras] = process.argv.slice(2);
 if (command === 'setup' && !input) {
     const {setup} = await import('./src/setup.mjs');
     console.log(await setup());
+} else if (command === 'firmware' && input && output && extras.length === 2) {
+    const {buildFirmware} = await import('./src/firmware/build.mjs');
+    console.log(JSON.stringify(await buildFirmware(input, output, ...extras)));
 } else if (command === 'web' && input && output && !extras.length) {
     const {buildWeb} = await import('./src/web/build.mjs');
     console.log(JSON.stringify(await buildWeb(input, output)));
@@ -14,6 +17,6 @@ if (command === 'setup' && !input) {
     const {buildAndroid} = await import('./src/android/build.mjs');
     console.log(JSON.stringify(await buildAndroid(input, output, extras[0])));
 } else {
-    console.error('Usage: crisp-arcade setup | web <input> game.html | linux <input> new-directory | android <input> game.apk [id]');
+    console.error('Usage: crisp-arcade setup | firmware <input> game.uf2 board base.hex | web <input> game.html | linux <input> new-directory | android <input> game.apk [id]');
     process.exitCode = 2;
 }
