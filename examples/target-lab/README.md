@@ -1,9 +1,9 @@
 # Beacon Shift build targets
 
-The same project produces a playable WebAssembly document and two
+The same project produces a playable WebAssembly document and seven
 different board firmware images. Emscripten builds WebAssembly when
-you assemble the demo. PXT builds each UF2 in a browser worker when you
-press Compile UF2.
+you assemble the demo. PXT builds UF2 or Intel HEX in a browser worker when you
+press Compile firmware.
 
 ```sh
 npm ci --ignore-scripts
@@ -14,9 +14,9 @@ python3 -m http.server 8752 --bind 127.0.0.1 --directory out-target-lab
 ```
 
 Open the root of that server. Play the WebAssembly build or select
-RP2040 or STM32F401 and choose its exact PXT 4.2.1 firmware base.
+a board profile and choose its exact PXT 4.2.1 firmware base.
 The demo checks the requested PXT build identity, the base SHA-256
-and the UF2 family ID. Use the original local bases under
+and the UF2 family ID or Intel HEX records. Use the original local bases under
 `packages/scratch-gui/static/makecode/arcade/hexcache/` in an integrated
 CrispWright checkout. The picker shows the expected filename for
 each board. The base is read locally and never included in the site.
