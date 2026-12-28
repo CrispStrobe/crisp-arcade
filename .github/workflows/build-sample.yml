@@ -10,7 +10,7 @@ on:
         required: true
       target:
         type: choice
-        options: [linux, web, android]
+        options: [linux, web, android, macos, windows, ios-simulator, ios-device]
         required: true
 concurrency:
   group: sample-${{ inputs.sample }}-${{ inputs.target }}
