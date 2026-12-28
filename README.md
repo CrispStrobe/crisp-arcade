@@ -72,6 +72,28 @@ Run `bash test/bridge.sh` with Clang and a Linux JDK to check the native
 bridge, PCM and save format. The [Android workflow](.github/workflows/android.yml)
 also exercises two APKs on a disposable Android 15 emulator.
 
+## Build API
+
+Deploy this repository as a Vercel Node.js project. `GET /api/builds`
+returns the supported samples and targets. Set `ARCADE_API_KEY` to an
+operator-generated secret and `ARCADE_ACTIONS_TOKEN` to a fine-grained
+GitHub credential restricted to this repository with Actions write access.
+Keep both variables server-side. The API accepts a bearer key and queues
+builds on GitHub Actions.
+
+```sh
+curl -X POST "$ARCADE_BUILD_URL/api/builds" \
+  -H "Authorization: Bearer $ARCADE_API_KEY" \
+  -H 'Content-Type: application/json' \
+  --data '{"sample":"beacon-shift","target":"linux"}'
+```
+
+A successful submission returns 202 and its status URL. Fetch that URL
+with the same key. Completed builds link to the public Actions run's
+artifacts, where a GitHub account can download the bundle. This endpoint
+builds the repository's original samples. The browser demo also supports
+console compilation against a local base.
+
 ## Check the build
 
 ```sh
