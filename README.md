@@ -44,9 +44,11 @@ using CrispWright's cache layout.
 
 ## Native desktop packages
 
-Use Apple Silicon macOS with Apple Clang and Homebrew SDL2 and pkgconf,
-or x64 Windows with MSYS2 UCRT64 GCC, SDL2 and pkgconf. Run setup first.
-On Windows set `CRISP_SDL2_LICENSE` to the SDL2 license installed by MSYS2.
+Use Apple Silicon macOS with Apple Clang and pkgconf, or x64 Windows with
+MSYS2 UCRT64 GCC and pkgconf. Use SDL2 2.32.10 as in the
+[desktop workflow](.github/workflows/desktop.yml). Set `PKG_CONFIG_PATH`
+to its pkg-config directory and `CRISP_SDL2_LICENSE` to its license.
+Run setup first.
 
 ```sh
 node cli.mjs desktop examples/beacon-shift/pxt.json Beacon.app  # macOS

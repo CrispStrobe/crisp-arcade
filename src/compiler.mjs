@@ -23,7 +23,7 @@ export function compilerConfig (runtimeDirectory = hostDirectory, cc = process.e
     const windows = process.platform === 'win32';
     // SDL_main is replaced by the Windows Unicode entry point in host.c.
     const libraries = prefix ? ['-l:libSDL2-2.0.so.0'] :
-        sdlFlags('--libs').filter(flag => !windows || flag !== '-lSDL2main');
+        sdlFlags('--libs').filter(flag => !windows || !['-lSDL2main', '-mwindows'].includes(flag));
     if (windows) libraries.push('-municode');
     if (process.platform === "darwin") libraries.push("-Wl,-headerpad_max_install_names");
     return {cc, flags: ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-I' + runtimeDirectory, ...includes], libraries};

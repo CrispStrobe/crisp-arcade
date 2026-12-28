@@ -46,7 +46,7 @@ async function macApp (app, binary, notices) {
 }
 
 async function windowsPackage (folder, binary, notices) {
-    const bin = join(sdl('prefix'), 'bin');
+    const bin = join(dirname(sdl('libdir')), 'bin');
     const available = new Map((await readdir(bin)).map(name => [name.toLowerCase(), name]));
     const executable = join(folder, 'Arcade.exe');
     await copyFile(binary, executable);
