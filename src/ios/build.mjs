@@ -7,21 +7,24 @@ import {fileURLToPath} from 'node:url';
 import {buildWeb} from '../web/build.mjs';
 import {sha256} from '../setup.mjs';
 
-export async function buildIOS(input, output, target = 'simulator') {
+export async function buildIOS(input, output, target = 'simulator', id) {
     if (process.platform !== 'darwin') throw new Error('Use macOS with Xcode to build the iOS app.');
     if (!output.endsWith('.app')) throw new Error('Choose a new .app path.');
     if (!['simulator', 'device'].includes(target)) throw new Error('Choose simulator or device.');
+    if (id !== undefined && !/^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$/.test(id))
+        throw new Error('Invalid iOS bundle identifier.');
     const sdk = target === 'simulator' ? 'iphonesimulator' : 'iphoneos';
     const arch = target === 'simulator' ? process.arch === 'arm64' ? 'arm64' : 'x86_64' : 'arm64';
     const tmp = await mkdtemp(join(tmpdir(), 'arcade-ios-'));
     try {
         const html = join(tmp, 'game.html');
         const {program, wasm} = await buildWeb(input, html);
+        id ??= 'org.crisp.arcade.game' + program.sha256.slice(0, 16);
         const binary = join(tmp, 'Arcade');
         const driver = fileURLToPath(new URL('Arcade.m', import.meta.url));
         const minimum = target === 'simulator' ? '-mios-simulator-version-min=15.0' : '-miphoneos-version-min=15.0';
         execFileSync('xcrun', ['--sdk', sdk, 'clang', '-arch', arch, minimum,
-            '-fobjc-arc', '-Wall', '-Wextra', '-framework', 'UIKit', '-framework', 'WebKit', driver, '-o', binary]);
+            '-fobjc-arc', '-Wall', '-Wextra', '-framework', 'UIKit', '-framework', 'WebKit', '-framework', 'CoreGraphics', '-framework', 'Foundation', driver, '-o', binary]);
         await mkdir(output);
         try {
             await copyFile(html, join(output, 'game.html'));
@@ -30,11 +33,12 @@ export async function buildIOS(input, output, target = 'simulator') {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>Arcade</string>
-<key>CFBundleIdentifier</key><string>org.crisp.arcade.ios</string>
+<key>CFBundleIdentifier</key><string>${id}</string>
 <key>CFBundleDisplayName</key><string>Arcade</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleSupportedPlatforms</key><array><string>${target === 'simulator' ? 'iPhoneSimulator' : 'iPhoneOS'}</string></array>
 <key>MinimumOSVersion</key><string>15.0</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
 <key>UILaunchScreen</key><dict/>
@@ -45,7 +49,7 @@ export async function buildIOS(input, output, target = 'simulator') {
 </dict></plist>
 `);
             if (target === 'simulator') execFileSync('codesign', ['--force', '--sign', '-', resolve(output)]);
-            return {target, arch, program, wasm, executable: sha256(await readFile(join(output, 'Arcade')))};
+            return {target, arch, id, program, wasm, executable: sha256(await readFile(join(output, 'Arcade')))};
         } catch (error) {
             await rm(output, {force: true, recursive: true});
             throw error;
