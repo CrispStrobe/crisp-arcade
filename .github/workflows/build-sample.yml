@@ -2,13 +2,6 @@
 name: Build Arcade sample
 run-name: Build ${{ inputs.sample || 'beacon-shift' }} for ${{ inputs.target || 'linux' }}
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/build-sample.yml'
-      - 'api/**'
-      - 'test/build-api.test.mjs'
-      - 'vercel.json'
-      - 'public/**'
   workflow_dispatch:
     inputs:
       sample:
@@ -19,11 +12,14 @@ on:
         type: choice
         options: [linux, web, android]
         required: true
+concurrency:
+  group: sample-${{ inputs.sample }}-${{ inputs.target }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   build:
-    if: github.event_name == 'pull_request' || contains(fromJSON('["linux","web","android"]'), inputs.target)
+    if: contains(fromJSON('["linux","web","android"]'), inputs.target)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:

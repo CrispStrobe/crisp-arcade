@@ -129,7 +129,10 @@ curl -X POST "$ARCADE_BUILD_URL/api/builds" \
 
 A successful submission returns 202 and its status URL. Fetch that URL
 with the same key. Completed builds link to the public Actions run's
-artifacts, where a GitHub account can download the bundle. This endpoint
+artifacts, where a GitHub account can download the bundle. Each artifact
+contains an archive that preserves executable permissions. A new request
+for the same sample and target can supersede an earlier queued request.
+This endpoint
 builds the repository's original samples. The browser demo also supports
 console compilation against a local base.
 

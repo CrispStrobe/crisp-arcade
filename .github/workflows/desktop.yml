@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-name: Native desktop
+name: Native macOS, iOS and Windows
 on:
   pull_request:
     paths:
@@ -7,12 +7,17 @@ on:
       - 'cli.mjs'
       - 'src/**'
       - 'test/desktop.mjs'
+      - 'test/ios-simulator.js'
+      - 'scripts/setup-desktop-sdl.sh'
+concurrency:
+  group: arcade-native-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   mac:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -23,20 +28,48 @@ jobs:
       - name: Build and verify the macOS ARM64 app
         run: |
           brew install pkgconf
-          curl -fsSL -o sdl2.tgz https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
-          echo '5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165  sdl2.tgz' | shasum -a 256 -c
-          tar -xzf sdl2.tgz
-          cmake -S SDL2-2.32.10 -B sdl-build -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl2" -DCMAKE_BUILD_TYPE=Release -DSDL_STATIC=OFF -DSDL_TEST=OFF
-          cmake --build sdl-build --parallel 2
-          cmake --install sdl-build
-          export PKG_CONFIG_PATH="$RUNNER_TEMP/sdl2/lib/pkgconfig"
+          bash scripts/setup-desktop-sdl.sh
+      - name: Run the macOS package
+        run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node cli.mjs setup
-          CRISP_SDL2_LICENSE="$PWD/SDL2-2.32.10/LICENSE.txt"
-          export CRISP_SDL2_LICENSE
           node cli.mjs desktop test/check.ts Check.app
           lipo Check.app/Contents/MacOS/Arcade -verify_arch arm64
           node test/desktop.mjs Check.app/Contents/MacOS/Arcade
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: .cache/emsdk
+          persist-credentials: false
+      - name: Build a simulator app and an unsigned device app
+        run: |
+          .cache/emsdk/emsdk install 3.1.64
+          .cache/emsdk/emsdk activate 3.1.64
+          source .cache/emsdk/emsdk_env.sh
+          node cli.mjs ios test/check.ts Simulator.app simulator org.crisp.arcade.checked
+          node cli.mjs ios examples/beacon-shift/pxt.json Device.app device
+          xcrun vtool -show-build Simulator.app/Arcade | grep IOSSIMULATOR
+          xcrun vtool -show-build Device.app/Arcade | grep -E 'platform +IOS$'
+      - name: Play the fixture in the iOS simulator
+        run: |
+          cp test/ios-simulator.js Simulator.app/simulator-check.js
+          codesign --force --sign - Simulator.app
+          device=$(xcrun simctl list devices available --json | jq -er '
+            [.devices[] | .[] | select(.name | startswith("iPhone"))] | first.udid')
+          xcrun simctl boot "$device"
+          trap 'xcrun simctl shutdown "$device" || true' EXIT
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" Simulator.app
+          xcrun simctl launch "$device" org.crisp.arcade.checked --arcade-smoke
+          for _ in {1..30}; do
+            xcrun simctl spawn "$device" log show --last 1m --predicate 'eventMessage CONTAINS "ArcadeSmoke"' > smoke.log
+            if grep -F 'ArcadeSmoke passed input and reset' smoke.log; then exit 0; fi
+            if grep -F 'ArcadeSmoke failed' smoke.log; then exit 1; fi
+            sleep 2
+          done
+          cat smoke.log
+          exit 1
   windows:
     runs-on: windows-2025
     timeout-minutes: 20
@@ -59,14 +92,10 @@ jobs:
           git config --global core.autocrlf false
           npm ci --ignore-scripts --no-audit --no-fund
           node cli.mjs setup
-          curl -fsSL -o sdl2.tgz https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-mingw.tar.gz
-          echo '83a5d74012311edc3c0d40ea6faecbe57ad692aa033fa5dc273cc937e3938ff2  sdl2.tgz' | sha256sum -c
-          tar -xzf sdl2.tgz
-          sdl="$PWD/SDL2-2.32.10"
-          CRISP_SDL2_LICENSE=$(cygpath -aw "$sdl/LICENSE.txt")
-          PKG_CONFIG_PATH=$(cygpath -aw "$sdl/x86_64-w64-mingw32/lib/pkgconfig")
-          export CRISP_SDL2_LICENSE PKG_CONFIG_PATH
-          export BW_ARCADE_PROBE_CC=gcc
+          bash scripts/setup-desktop-sdl.sh
+      - name: Run the Windows package
+        shell: msys2 {0}
+        run: |
           node cli.mjs desktop test/check.ts Check
           objdump -f Check/Arcade.exe | grep 'pei-x86-64'
           node test/desktop.mjs Check/Arcade.exe
