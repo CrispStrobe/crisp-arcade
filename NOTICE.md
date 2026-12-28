@@ -1,7 +1,7 @@
 # Source and notices
 
 Copyright © 2026 Christian Ströbele (CrispStrobe).
-Our compiler, runtime, CLI, export adapters, tests and Star Ferry example in
+Our compiler, runtime, CLI, export adapters, tests and original example games in
 this repository are available under the [Mozilla Public License 2.0](LICENSE).
 Source for the distributed runtime and player is available from
 [crisp-arcade](https://github.com/CrispStrobe/crisp-arcade).
