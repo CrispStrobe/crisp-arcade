@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.mjs",
     "./web": "./src/web/build.mjs",
+    "./desktop": "./src/desktop/build.mjs",
     "./android": "./src/android/build.mjs",
     "./setup": "./src/setup.mjs"
   },

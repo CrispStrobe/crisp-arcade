@@ -7,7 +7,13 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32
+#include "arcade-win.h"
+#include <io.h>
+#include <process.h>
+#else
 #include <unistd.h>
+#endif
 
 static void *grow(void *memory, size_t bytes) {
     void *next = realloc(memory, bytes ? bytes : 1);
@@ -517,8 +523,29 @@ bool media_save_settings(void) {
     if (!settings_changed || !media_settings_path) return true;
     settings_changed = false;
     char temporary[4096];
-    const int length = snprintf(temporary, sizeof(temporary), "%s.%ld", media_settings_path, (long)getpid());
+#ifdef _WIN32
+    const long pid = _getpid();
+#else
+    const long pid = getpid();
+#endif
+    const int length = snprintf(temporary, sizeof(temporary), "%s.%ld", media_settings_path, pid);
     if (length < 0 || (size_t)length >= sizeof(temporary)) return false;
+#ifdef _WIN32
+    wchar_t *temp_path = arcade_wide(temporary);
+    wchar_t *save_path = arcade_wide(media_settings_path);
+    FILE *file = temp_path && save_path ? _wfopen(temp_path, L"wbx") : NULL;
+    bool ok = file != NULL;
+    if (file) {
+        ok = write_settings(file);
+        ok = !fflush(file) && !_commit(_fileno(file)) && ok;
+        ok = !fclose(file) && ok;
+        if (ok) ok = MoveFileExW(temp_path, save_path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+        if (!ok) _wremove(temp_path);
+    }
+    free(temp_path);
+    free(save_path);
+    return ok;
+#else
     FILE *file = fopen(temporary, "wbx");
     if (!file) return false;
     bool ok = write_settings(file);
@@ -526,6 +553,7 @@ bool media_save_settings(void) {
     ok = !fclose(file) && ok && !rename(temporary, media_settings_path);
     if (!ok) remove(temporary);
     return ok;
+#endif
 }
 
 // A damaged file counts as far as it can be read.
@@ -533,6 +561,8 @@ static void load_settings(void) {
 #ifdef ARCADE_ISOLATED
     FILE *file = pending_settings;
     pending_settings = NULL;
+#elif defined(_WIN32)
+    FILE *file = media_settings_path ? arcade_fopen(media_settings_path, L"rb") : NULL;
 #else
     FILE *file = media_settings_path ? fopen(media_settings_path, "rb") : NULL;
 #endif

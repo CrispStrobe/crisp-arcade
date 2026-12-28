@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Native desktop
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/desktop.yml'
+      - 'cli.mjs'
+      - 'src/**'
+      - 'test/desktop.mjs'
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - name: Build and verify the macOS ARM64 app
+        run: |
+          brew install sdl2 pkgconf
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          CRISP_SDL2_LICENSE="$(brew --prefix sdl2)/LICENSE.txt"
+          export CRISP_SDL2_LICENSE
+          node cli.mjs desktop test/check.ts Check.app
+          lipo -verify_arch arm64 Check.app/Contents/MacOS/Arcade
+          node test/desktop.mjs Check.app/Contents/MacOS/Arcade
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.23.3
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-SDL2 mingw-w64-ucrt-x86_64-pkgconf
+      - name: Build and verify the Windows x64 package
+        shell: msys2 {0}
+        run: |
+          git config --global core.autocrlf false
+          npm ci --ignore-scripts --no-audit --no-fund
+          node cli.mjs setup
+          license="$(find /ucrt64/share/licenses -ipath '*sdl2*/*license*' -print -quit)"
+          export CRISP_SDL2_LICENSE="$(cygpath -aw "$license")"
+          export BW_ARCADE_PROBE_CC=gcc
+          node cli.mjs desktop test/check.ts Check
+          objdump -f Check/Arcade.exe | grep 'pei-x86-64'
+          node test/desktop.mjs Check/Arcade.exe

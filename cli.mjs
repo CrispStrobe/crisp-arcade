@@ -10,10 +10,13 @@ if (command === 'setup' && !input) {
 } else if (command === 'linux' && input && output && !extras.length) {
     const {buildLinux} = await import('./src/index.mjs');
     console.log(JSON.stringify(await buildLinux(input, output)));
+} else if (command === 'desktop' && input && output && !extras.length) {
+    const {buildDesktop} = await import('./src/desktop/build.mjs');
+    console.log(JSON.stringify(await buildDesktop(input, output)));
 } else if (command === 'android' && input && output && extras.length <= 1) {
     const {buildAndroid} = await import('./src/android/build.mjs');
     console.log(JSON.stringify(await buildAndroid(input, output, extras[0])));
 } else {
-    console.error('Usage: crisp-arcade setup | web <input> game.html | linux <input> new-directory | android <input> game.apk [id]');
+    console.error('Usage: crisp-arcade setup | web <input> game.html | linux <input> new-directory | desktop <input> new-package | android <input> game.apk [id]');
     process.exitCode = 2;
 }
