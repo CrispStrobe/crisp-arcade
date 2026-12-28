@@ -59,6 +59,20 @@ jobs:
           cat samples/report.jsonl
           jq -se 'length == 3 and .[0].count == 2 and
             (.[1:] | all(.stage == "smoke-passed" and (.frames|length == 6) and (.program|length == 64)))' samples/report.jsonl
+      - name: Check that array elements survive growth and collection
+        run: |
+          cat > "$RUNNER_TEMP/arcade-collect-cc" <<'SH'
+          #!/bin/sh
+          exec cc -DRT_COLLECT_BYTES=16384 "$@"
+          SH
+          chmod +x "$RUNNER_TEMP/arcade-collect-cc"
+          BW_ARCADE_PROBE_CC="$RUNNER_TEMP/arcade-collect-cc" node cli.mjs linux test/array-growth.ts array-growth
+          SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy array-growth/arcade-probe --probe array-growth wait=200
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          frame = Path('array-growth/frame-1.rgb').read_bytes()
+          assert len(frame) == 160 * 120 * 3 and frame[:3] == bytes.fromhex('78dc52')
+          PYCODE
       - name: Download the declared bases and validate each firmware build
         run: |
           mkdir -p .cache/firmware
