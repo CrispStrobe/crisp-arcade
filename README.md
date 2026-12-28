@@ -59,6 +59,8 @@ Open the Mac app or run `Beacon/Arcade.exe`. The output bundles SDL2 and
 its notice. The macOS development bundle uses an ad hoc signature.
 Store signing, notarization, Intel Macs and Windows ARM64 are separate targets.
 
+See the [iOS app exporter](src/ios) for iPhone and iPad build instructions.
+
 ## Native Android APK
 
 Use x86-64 Linux, a JDK (17 or 21), zip and the Android SDK command-line
