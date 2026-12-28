@@ -72,6 +72,48 @@ Run `bash test/bridge.sh` with Clang and a Linux JDK to check the native
 bridge, PCM and save format. The [Android workflow](.github/workflows/android.yml)
 also exercises two APKs on a disposable Android 15 emulator.
 
+## Console firmware
+
+Use a PXT Arcade 4.2.1 board base from your integrated CrispWright
+checkout's `packages/scratch-gui/static/makecode/arcade/hexcache/`.
+The [board manifest](src/firmware/boards.json) lists the exact base
+filename stem and SHA-256 for each supported profile.
+
+```sh
+node cli.mjs firmware examples/beacon-shift/pxt.json beacon.uf2 rp2040 /path/to/rp2040-base.hex
+```
+
+The supported UF2 profiles are `rp2040`, `stm32f401`, `samd51`,
+`samd51adafruit`, and `n4`. Profiles `n3` and `gdk` emit Intel HEX.
+Builds are offline and require a verified firmware base for the exact
+hardware and native dependency set PXT requests. The integrated hardware
+picker identifies the profile for a product. Review the board and base
+terms before redistributing firmware. The exporter never flashes hardware.
+
+## Build API
+
+Deploy this repository as a Vercel Node.js project. `GET /api/builds`
+returns the supported samples and targets. Set `ARCADE_API_KEY` to an
+operator-generated secret. Use a fine-grained GitHub credential with
+Actions write access to this repository. Supply it per request in
+`X-Arcade-Actions-Token` or configure it in the server's
+`ARCADE_ACTIONS_TOKEN` environment variable. The API queues builds on
+GitHub Actions.
+
+```sh
+curl -X POST "$ARCADE_BUILD_URL/api/builds" \
+  -H "Authorization: Bearer $ARCADE_API_KEY" \
+  -H "X-Arcade-Actions-Token: $ARCADE_ACTIONS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data '{"sample":"beacon-shift","target":"linux"}'
+```
+
+A successful submission returns 202 and its status URL. Fetch that URL
+with the same key. Completed builds link to the public Actions run's
+artifacts, where a GitHub account can download the bundle. This endpoint
+builds the repository's original samples. The browser demo also supports
+console compilation against a local base.
+
 ## Check the build
 
 ```sh
