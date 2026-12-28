@@ -22,14 +22,18 @@ bool input_cursor_visible = true;
 V px_browserEvents_currentTime(void) {
     if (rt_probe) return v_num(rt_now());
     struct timespec now;
-    clock_gettime(CLOCK_REALTIME, &now);
+    if (!timespec_get(&now, TIME_UTC)) return v_num(NAN);
     return v_num((double)now.tv_sec * 1000 + (double)(now.tv_nsec / 1000000));
 }
 static bool local_time(V time, struct tm *parts) {
     const double ms = js_num(time);
     if (!(fabs(ms) <= 8.64e15)) return false;
     const time_t seconds = (time_t)floor(trunc(ms) / 1000);
+#ifdef _WIN32
+    return localtime_s(parts, &seconds) == 0;
+#else
     return localtime_r(&seconds, parts) != NULL;
+#endif
 }
 #define DATE_PART(name, value) V px_browserEvents_##name(V time) { \
     struct tm parts; return local_time(time, &parts) ? v_int(value) : v_num(NAN); }

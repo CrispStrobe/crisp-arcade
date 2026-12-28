@@ -11,6 +11,7 @@
     ".": "./src/index.mjs",
     "./web": "./src/web/build.mjs",
     "./firmware": "./src/firmware/build.mjs",
+    "./desktop": "./src/desktop/build.mjs",
     "./android": "./src/android/build.mjs",
     "./setup": "./src/setup.mjs"
   },

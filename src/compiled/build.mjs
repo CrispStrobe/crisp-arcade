@@ -72,7 +72,7 @@ export async function buildCompiledProgram (c, outputDirectory, runtime) {
     const work = resolve(outputDirectory);
     await mkdir(work);
     const cPath = join(work, 'game.c');
-    const elfPath = join(work, 'arcade-probe');
+    const elfPath = join(work, process.platform === 'win32' ? 'arcade-probe.exe' : 'arcade-probe');
     await writeFile(cPath, c);
     await run(runtime.cc, [...runtime.flags, programOptimization(), cPath, ...runtime.objects,
         ...runtime.libraries, '-lm', '-o', elfPath], {maxBuffer: 1 << 26});

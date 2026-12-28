@@ -42,6 +42,23 @@ Compilation is offline. Nineteen extension releases are included. Additional
 locked dependencies require their checked files in `BW_ARCADE_EXTENSION_CACHE`
 using CrispWright's cache layout.
 
+## Native desktop packages
+
+Use Apple Silicon macOS with Apple Clang and pkgconf, or x64 Windows with
+MSYS2 UCRT64 GCC and pkgconf. Use SDL2 2.32.10 as in the
+[desktop workflow](.github/workflows/desktop.yml). Set `PKG_CONFIG_PATH`
+to its pkg-config directory and `CRISP_SDL2_LICENSE` to its license.
+Run setup first.
+
+```sh
+node cli.mjs desktop examples/beacon-shift/pxt.json Beacon.app  # macOS
+node cli.mjs desktop examples/beacon-shift/pxt.json Beacon      # Windows
+```
+
+Open the Mac app or run `Beacon/Arcade.exe`. The output bundles SDL2 and
+its notice. The macOS development bundle uses an ad hoc signature.
+Store signing, notarization, Intel Macs and Windows ARM64 are separate targets.
+
 ## Native Android APK
 
 Use x86-64 Linux, a JDK (17 or 21), zip and the Android SDK command-line
