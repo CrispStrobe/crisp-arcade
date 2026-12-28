@@ -7,7 +7,7 @@ import {PXT_GLUE_JS, onDemandExtensions} from './glue.js';
 import {lockedExtensionOptions} from '../extensions.mjs';
 
 // PXT retains compiler and package state. Start a fresh context for every project.
-export async function compile (files) {
+export async function compile (files, firmware) {
     const sdk = readSDK();
     const quiet = () => {};
     const sb = {
@@ -27,7 +27,8 @@ export async function compile (files) {
     vm.runInContext(PXT_GLUE_JS, sb, {filename: 'pxt-glue.js'});
     const {extensions, refused} = await onDemandExtensions('arcade', files, true, lockedExtensionOptions.fetch);
     const result = await sb.bwMakeCode.compile(files, {
-        native: false, projectInputs: false, hwVariant: '', embedSource: null, getBaseHex: async () => null,
+        native: Boolean(firmware), projectInputs: false, hwVariant: firmware?.variant ?? '',
+        embedSource: null, getBaseHex: firmware?.getBaseHex ?? (async () => null),
         extensions: extensions.map(({id, repo, refs, targets, files}) => ({id, repo, refs, targets, files}))
     });
     return {...JSON.parse(JSON.stringify(result)), fetchRefusals: refused};
