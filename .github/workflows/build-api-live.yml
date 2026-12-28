@@ -1,6 +1,13 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Live Arcade build API
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target for the Beacon Shift smoke build
+        type: choice
+        default: linux
+        options: [linux, web, android, macos, windows, ios-simulator, ios-device]
 permissions:
   actions: write
 jobs:
@@ -10,8 +17,9 @@ jobs:
     env:
       ARCADE_API_KEY: ${{ secrets.ARCADE_PUBLIC_BUILD_API_KEY }}
       ARCADE_ACTIONS_TOKEN: ${{ github.token }}
+      ARCADE_TARGET: ${{ inputs.target }}
     steps:
-      - name: Submit a Linux sample to the deployed API
+      - name: Submit Beacon Shift to the deployed API
         run: |
           test -n "$ARCADE_API_KEY"
           python3 - <<'PY'
@@ -35,7 +43,8 @@ jobs:
                                     'Build service unavailable', 'No such build'}:
                       detail = 'Unexpected service response'
                   raise RuntimeError(f'API request failed with HTTP {error.code} ({detail})') from None
-          status, build = request(url, b'{"sample":"beacon-shift","target":"linux"}')
+          payload = {'sample': 'beacon-shift', 'target': os.environ['ARCADE_TARGET']}
+          status, build = request(url, json.dumps(payload).encode('utf-8'))
           assert status == 202
           job = int(build['id'])
           print('Dispatched', job, flush=True)

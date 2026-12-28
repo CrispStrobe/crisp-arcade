@@ -111,6 +111,9 @@ terms before redistributing firmware. The exporter never flashes hardware.
 
 ## Build API
 
+Use the [build form](https://crisp-arcade-builds.vercel.app/) to choose a
+sample and queue a build.
+
 Deploy this repository as a Vercel Node.js project. `GET /api/builds`
 returns the supported samples and targets. Set `ARCADE_API_KEY` to an
 operator-generated secret. Use a fine-grained GitHub credential with
@@ -132,8 +135,7 @@ with the same key. Completed builds link to the public Actions run's
 artifacts, where a GitHub account can download the bundle. Each artifact
 contains an archive that preserves executable permissions. A new request
 for the same sample and target can supersede an earlier queued request.
-This endpoint
-builds the repository's original samples. The browser demo also supports
+The API builds the repository's original samples. Use the browser demo for
 console compilation against a local base.
 
 ## Check the build
