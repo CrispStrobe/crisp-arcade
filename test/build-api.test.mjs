@@ -14,7 +14,7 @@ test('catalog is public and the unconfigured API cannot dispatch builds', async 
     const build = createBuildHandler({settings: {}, fetcher: () => assert.fail('Unexpected upstream request')});
     const catalog = await (await build(new Request(url))).json();
     assert.equal(catalog.submissions, false);
-    assert.deepEqual(catalog.targets, ['linux', 'web', 'android']);
+    assert.deepEqual(catalog.targets, ['linux', 'web', 'android', 'macos', 'windows', 'ios-simulator', 'ios-device']);
     assert.equal((await build(post(sample))).status, 503);
 });
 

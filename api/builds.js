@@ -6,7 +6,7 @@ const workflow = 'build-sample.yml';
 const github = 'https://api.github.com/repos/' + repository;
 const catalog = {
     samples: ['beacon-shift', 'star-ferry'],
-    targets: ['linux', 'web', 'android'],
+    targets: ['linux', 'web', 'android', 'macos', 'windows', 'ios-simulator', 'ios-device'],
     firmwareDemo: 'https://crispstrobe.github.io/crisp-arcade/targets/'
 };
 const response = (data, status = 200, headers = {}) =>
