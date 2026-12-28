@@ -163,7 +163,7 @@ static void release(Obj *o) {
     switch (o->kind) {
     case K_RECORD: if (((Record *)o)->f != (V *)((Record *)o + 1)) free(((Record *)o)->f); break;
     case K_MAP: free(((Map *)o)->d); break;
-    case K_ARRAY: free(((Array *)o)->d); break;
+    case K_ARRAY: if (((Array *)o)->d != (V *)((Array *)o + 1)) free(((Array *)o)->d); break;
     case K_BUFFER: if (((Buffer *)o)->d != (uint8_t *)((Buffer *)o + 1)) free(((Buffer *)o)->d); break;
     case K_IMAGE: if (((Image *)o)->d != (uint8_t *)((Image *)o + 1)) free(((Image *)o)->d); break;
     case K_PROMISE: free(((Promise *)o)->waiting); break;
@@ -393,13 +393,12 @@ V js_string(V v) {
 
 // ---- containers ----
 V arr_new(uint32_t cap) {
-    Array *a = rt_alloc(K_ARRAY, sizeof(Array));
+    // Tiny lists, including matrix rows, usually never need a second allocation.
+    if (!cap) cap = 4;
+    Array *a = rt_alloc(K_ARRAY, sizeof(Array) + cap * sizeof(V));
     a->extra = UNDEF;
-    if (cap) {
-        a->d = grow(NULL, cap * sizeof(V));
-        a->cap = cap;
-        rt_account(&a->h, cap * sizeof(V));
-    }
+    a->cap = cap;
+    a->d = (V *)(a + 1);
     return v_obj(a);
 }
 
@@ -407,8 +406,16 @@ static void arr_reserve(Array *a, uint32_t len) {
     if (len <= a->cap) return;
     if (len > (1u << 26)) rt_throw("array of %u items", len);
     const uint32_t cap = len < 8 ? 8 : len + len / 2;
-    a->d = grow(a->d, cap * sizeof(V));
-    rt_account(&a->h, (cap - a->cap) * sizeof(V));
+    if (a->d == (V *)(a + 1)) {
+        // The inline slots remain part of the Array allocation after it grows.
+        V *data = grow(NULL, cap * sizeof(V));
+        memcpy(data, a->d, a->len * sizeof(V));
+        a->d = data;
+        rt_account(&a->h, cap * sizeof(V));
+    } else {
+        a->d = grow(a->d, cap * sizeof(V));
+        rt_account(&a->h, (cap - a->cap) * sizeof(V));
+    }
     a->cap = cap;
 }
 
