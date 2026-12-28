@@ -1,9 +1,47 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crisp Arcade build service</title>
-<h1>Crisp Arcade build service</h1>
+<title>Crisp Arcade builds</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif }
+  body { margin: 0; background: #101523; color: #eef4ff }
+  main { width: min(90%, 640px); margin: clamp(24px, 8vh, 80px) auto }
+  h1 { margin: 0; font-size: clamp(32px, 7vw, 58px); line-height: 1.1 }
+  p { color: #b6c4df }
+  a { color: #73ebca }
+  form { border-block: 1px solid #384461; padding: 18px 0; margin: 24px 0 }
+  label { display: block; margin: 12px 0 4px }
+  input, select, button { box-sizing: border-box; padding: 8px; border-radius: 6px; font: inherit }
+  input, select { width: min(100%, 380px); background: #222b41; color: #eef4ff; border: 1px solid #677691 }
+  button { background: #73ebca; color: #101523; border: 0; padding-inline: 14px; cursor: pointer }
+  button:disabled { opacity: .55; cursor: default }
+  output { display: block; margin-block: 14px }
+</style>
+<script type="module" src="/builds.js"></script>
+</head>
+<body><main>
+<h1>Crisp Arcade builds</h1>
+<p>Build a sample for your platform and download it from GitHub Actions.</p>
+<form id="build" hidden>
+<label for="sample">Game</label>
+<select id="sample" required></select>
+<label for="target">Target</label>
+<select id="target" required></select>
+<label for="key">Build service key</label>
+<input id="key" type="password" autocomplete="off" required>
+<div id="credential" hidden>
+<label for="token">GitHub Actions credential</label>
+<input id="token" type="password" autocomplete="off" aria-describedby="scope">
+<p id="scope">Use a short-lived credential with Actions write access to CrispStrobe/crisp-arcade.</p>
+</div>
+<p><button id="submit" disabled>Queue build</button></p>
+</form>
+<output id="result" role="status">Loading build targets…</output>
+<a id="run" hidden target="_blank" rel="noopener">Open GitHub Actions run</a>
+<p><button id="refresh" type="button" hidden>Refresh build status</button></p>
+<p><a href="https://crispstrobe.github.io/crisp-arcade/targets/">Play the WebAssembly build or compile console firmware</a></p>
 <p><a href="/api/builds">Build API catalog</a></p>
-<p><a href="https://crispstrobe.github.io/crisp-arcade/targets/">Try the browser and console build demo</a></p>
+</main></body>
 </html>
