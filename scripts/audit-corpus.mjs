@@ -77,7 +77,10 @@ try {
             const path = await realpath(resolve(root, row.filesPath));
             const local = relative(root, path);
             assert.ok(local && !isAbsolute(local) && !local.startsWith('..' + sep) && local !== '..');
-            assert.equal(sha256(await readFile(path)), row.filesSha256, row.id);
+            const files = JSON.parse(await readFile(path, 'utf8'));
+            assert.ok(files && !Array.isArray(files) && Object.values(files).every(text => typeof text === 'string'));
+            const sorted = Object.fromEntries(Object.keys(files).sort().map(key => [key, files[key]]));
+            assert.equal(sha256(JSON.stringify(sorted)), row.filesSha256, row.id);
             const result = spawnSync(process.execPath, ['--max-old-space-size=700', new URL(import.meta.url).pathname, '--child', path, runtimePath],
                 {timeout: 75000, encoding: 'utf8', env: {...process.env, TMPDIR: workspace}});
             const verdict = result.status === 0 ? JSON.parse(result.stdout) :
