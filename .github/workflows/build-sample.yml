@@ -144,15 +144,13 @@ jobs:
           path-type: inherit
           update: true
           install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
-      - name: Prepare SDL2 for a Windows package
-        shell: msys2 {0}
-        run: bash scripts/setup-desktop-sdl.sh
       - name: Compile the requested Windows game
         shell: msys2 {0}
         run: |
           case "$ARCADE_SAMPLE" in beacon-shift|star-ferry) ;; *) exit 2 ;; esac
           npm ci --ignore-scripts --no-audit --no-fund
           node cli.mjs setup
+          source scripts/setup-desktop-sdl.sh
           mkdir out
           node cli.mjs desktop "examples/$ARCADE_SAMPLE/pxt.json" out/Game > out/build.json
           tar -czf arcade.tar.gz -C out .

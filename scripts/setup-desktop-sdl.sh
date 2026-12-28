@@ -4,7 +4,7 @@ set -euo pipefail
 
 version=2.32.10
 temp="$RUNNER_TEMP"
-if [[ "$RUNNER_OS" == Windows ]]; then temp=$(cygpath -au "$temp"); fi
+if [[ "$RUNNER_OS" == Windows ]]; then temp="$PWD"; fi
 archive="$temp/arcade-sdl.tgz"
 release="https://github.com/libsdl-org/SDL/releases/download/release-$version"
 case "$RUNNER_OS" in
@@ -26,7 +26,7 @@ case "$RUNNER_OS" in
     source="$temp/SDL2-$version"
     license=$(cygpath -aw "$source/LICENSE.txt")
     pkgconfig=$(cygpath -aw "$source/x86_64-w64-mingw32/lib/pkgconfig")
-    printf 'CRISP_SDL2_LICENSE=%s\nPKG_CONFIG_PATH=%s\nBW_ARCADE_PROBE_CC=gcc\n' "$license" "$pkgconfig" >> "$GITHUB_ENV"
+    export CRISP_SDL2_LICENSE="$license" PKG_CONFIG_PATH="$pkgconfig" BW_ARCADE_PROBE_CC=gcc
     ;;
   *) exit 2 ;;
 esac

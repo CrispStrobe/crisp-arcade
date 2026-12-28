@@ -86,8 +86,13 @@ try {
             assert.equal(sha256(JSON.stringify(sorted)), row.filesSha256, row.id);
             const result = spawnSync(process.execPath, ['--max-old-space-size=700', fileURLToPath(import.meta.url), '--child', path, runtimePath],
                 {timeout: 75000, encoding: 'utf8', env: {...process.env, TMPDIR: workspace}});
-            const verdict = result.status === 0 ? JSON.parse(result.stdout) :
-                {stage: 'audit-error', diagnostic: result.error?.message || result.stderr.trim().slice(0, 1000) || result.signal};
+            let verdict;
+            try {
+                if (result.status !== 0) throw new Error(result.error?.message || result.stderr?.trim() || result.signal);
+                verdict = JSON.parse(result.stdout);
+            } catch (error) {
+                verdict = {stage: 'audit-error', diagnostic: diagnostic(error)};
+            }
             await appendFile(output, JSON.stringify({index: Number(first) + i, id: row.id, ...verdict}) + '\n');
             // A timed-out process is still a recorded failure. The parent owns
             // the enclosing temp directory and removes any remaining files.

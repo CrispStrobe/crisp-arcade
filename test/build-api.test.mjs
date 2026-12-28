@@ -52,16 +52,19 @@ test('reports artifacts only for successful dispatch runs of the build workflow'
     assert.equal((await build(request())).status, 404);
 });
 
-test('accepts a short-lived repository credential without storing it', async () => {
+test('forwards opaque Actions credentials without storing them', async () => {
+    const token = 'ghs_header.' + 'payload'.repeat(60) + '.signature';
     const build = createBuildHandler({
         settings: {ARCADE_API_KEY: 'test-secret'},
         fetcher: async (_, options) => {
-            assert.equal(options.headers.authorization, 'Bearer ghs_temporary');
+            assert.equal(options.headers.authorization, 'Bearer ' + token);
             return Response.json({workflow_run_id: 321});
         }
     });
     assert.equal((await build(post(sample))).status, 401);
-    const result = await build(post(sample, {...headers, 'x-arcade-actions-token': 'ghs_temporary'}));
+    for (const invalid of ['a b', 'x'.repeat(4097)])
+        assert.equal((await build(post(sample, {...headers, 'x-arcade-actions-token': invalid}))).status, 401);
+    const result = await build(post(sample, {...headers, 'x-arcade-actions-token': token}));
     assert.equal(result.status, 202);
     assert.equal((await result.json()).id, 321);
 });

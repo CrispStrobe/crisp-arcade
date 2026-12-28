@@ -15,15 +15,26 @@ jobs:
         run: |
           test -n "$ARCADE_API_KEY"
           python3 - <<'PY'
-          import json, os, time, urllib.request
+          import json, os, time, urllib.error, urllib.request
           url = 'https://crisp-arcade-builds.vercel.app/api/builds'
-          headers = {'Authorization': 'Bearer ' + os.environ['ARCADE_API_KEY'],
-                     'X-Arcade-Actions-Token': os.environ['ARCADE_ACTIONS_TOKEN'],
+          headers = {'Authorization': 'Bearer ' + os.environ['ARCADE_API_KEY'].strip(),
+                     'X-Arcade-Actions-Token': os.environ['ARCADE_ACTIONS_TOKEN'].strip(),
                      'Content-Type': 'application/json'}
           def request(url, data=None):
               req = urllib.request.Request(url, data=data, headers=headers)
-              with urllib.request.urlopen(req, timeout=20) as res:
-                  return res.status, json.load(res)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as res:
+                      return res.status, json.load(res)
+              except urllib.error.HTTPError as error:
+                  try:
+                      detail = json.load(error).get('error')
+                  except (ValueError, AttributeError):
+                      detail = None
+                  if detail not in {'Unauthorized', 'A repository Actions credential is required',
+                                    'Build worker did not confirm a job', 'Build status unavailable',
+                                    'Build service unavailable', 'No such build'}:
+                      detail = 'Unexpected service response'
+                  raise RuntimeError(f'API request failed with HTTP {error.code} ({detail})') from None
           status, build = request(url, b'{"sample":"beacon-shift","target":"linux"}')
           assert status == 202
           job = int(build['id'])
